@@ -3,7 +3,7 @@
 // to see its edge case, and it comes back to the hub. /pitch has everything; the
 // homepage and /what-is-proxe skip the pitch-only cards (traction, round).
 
-export const EDGE_CARDS = ['built-hsh', 'built-lokazen', 'built-windchasers', 'built-bcon', 'built-khadivasthra']
+export const EDGE_CARDS = ['built-hsh', 'built-lokazen', 'built-windchasers', 'built-bcon']
 
 export const PRODUCT_CARDS = ['cover', 'problem', 'gaps', 'stack', 'who', 'solution', 'how', 'dashboard', 'team', 'memory', 'live', 'numbers', 'proof', 'insight', 'price', 'founder']
 

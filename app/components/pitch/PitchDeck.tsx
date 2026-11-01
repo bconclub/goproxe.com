@@ -148,9 +148,14 @@ const BRANDS = {
   bcon: { name: "BCON", about: "Brand growth agency", tag: "Growth agency", icon: "/brands/icons/bcon-club.png", tile: "none", color: "#cbfa0a" },
   khadivasthra: { name: "Khadivasthra", about: "Handlooms and Indian handicrafts", tag: "E-commerce", icon: "/brands/icons/khadivasthra.png", tile: "none", color: "#f59e0b" },
   axlrate: { name: "Axlrate", about: "Sales research and innovation", tag: "Sales research", icon: "/brands/icons/axlrate.png", tile: "white", color: "#2dd4bf" },
+  bybo: { name: "BYBO", about: "Websites and business systems", tag: "Business systems", icon: "/brands/icons/bybo.png", tile: "none", color: "#7437f8" },
+  ahoy: { name: "Ahoy", about: "Study in the Czech Republic", tag: "Overseas education", icon: "/brands/icons/ahoy.png", tile: "none", color: "#ffaa21" },
+  zensquare: { name: "ZenSquare", about: "Learning centre, Tamil Nadu", tag: "Education", icon: "/brands/icons/zensquare.png", tile: "none", color: "#2f36d0" },
+  laptopstore: { name: "Laptop Store", about: "The laptop specialist", tag: "Retail", icon: "/brands/icons/laptopstore.png", tile: "none", color: "#0081c5" },
+  scan2kare: { name: "Scan2Kare", about: "Healthcare, just a scan away", tag: "Healthcare", icon: "/brands/icons/scan2kare.png", tile: "none", color: "#279f6c" },
 } as const;
 type BrandKey = keyof typeof BRANDS;
-const LIVE_BRANDS: BrandKey[] = ["hsh", "lokazen", "windchasers", "bcon", "khadivasthra", "axlrate"];
+const LIVE_BRANDS: BrandKey[] = ["hsh", "lokazen", "windchasers", "bcon", "zensquare", "laptopstore", "axlrate", "bybo", "ahoy", "scan2kare"];
 
 function BrandIcon({ brand, size = 40 }: { brand: BrandKey; size?: number }) {
   const b = BRANDS[brand];
@@ -164,26 +169,25 @@ function BrandIcon({ brand, size = 40 }: { brand: BrandKey; size?: number }) {
 }
 
 // Edge solutions built on PROXe, each with the brand it runs for.
-// stats: last 90 days from the brand's PROXe database (snapshot 5 Oct 2026); only where real numbers exist.
+// stats: last 90 days from the brand's PROXe database (snapshot 1 Nov 2026); only where real numbers exist.
 // image: public/pitch/edge/<brand>.jpg, made for the card (ChatGPT, 5 Oct 2026).
 const BUILT: { brand: BrandKey; title: string; what: string; stats?: [string, string][] }[] = [
   { brand: "hsh", title: "Kannada voice and complete patient management", what: "One agent on chat and calls, and the whole patient journey on PROXe" },
   { brand: "lokazen", title: "Brand and property onboarding, on WhatsApp", what: "Brands and property owners onboarded end to end on WhatsApp, and auto-matched",
-    stats: [["621", "leads"], ["56", "meetings booked"], ["76", "oppor­tunities"], ["8s", "median reply"]] },
+    stats: [["728", "leads"], ["41", "meetings booked"], ["84", "oppor­tunities"], ["7s", "median reply"]] },
   { brand: "windchasers", title: "High-volume admissions leads", what: "Parents and students scored and routed: opportunities up 800%",
-    stats: [["3,823", "leads"], ["763", "oppor­tunities"], ["100%", "answered"], ["7s", "median reply"]] },
+    stats: [["3,072", "leads"], ["689", "oppor­tunities"], ["97%", "answered"], ["7s", "median reply"]] },
   { brand: "bcon", title: "Instagram comment and DM automation, and lead management", what: "Every comment and DM answered, followed up and managed as a lead, by PROXe" },
-  { brand: "khadivasthra", title: "Complete e-commerce", what: "Cart recovery, and catalogs across Google Merchant and Instagram" },
 ];
 
-// Last 90 days across brands, from their PROXe databases (snapshot 5 Oct 2026).
+// Last 90 days across the counted brands, from their PROXe stats (snapshot 1 Nov 2026).
 const NUMBERS: [string, string][] = [
-  ["4,604", "leads handled"],
-  ["34,201", "messages"],
-  ["~100%", "of customer messages answered"],
+  ["3,913", "leads handled"],
+  ["31,551", "messages"],
+  ["96%", "of customer messages answered"],
   ["7s", "median reply time"],
-  ["861", "opportunities created"],
-  ["99", "calls and visits booked"],
+  ["793", "opportunities created"],
+  ["348", "calls and visits booked"],
 ];
 
 /**
@@ -515,14 +519,14 @@ const SLIDES: Slide[] = [
     render: ({ on }) => (
       <>
         <Headline>These brands run on PROXe today.</Headline>
-        <div className="flex flex-1 flex-col justify-center pt-4">
-          <Stagger on={on} className="grid grid-cols-2 gap-2" step={450}>
+        <div className="flex flex-1 flex-col justify-center pt-3">
+          <Stagger on={on} className="grid grid-cols-2 gap-1.5" step={300}>
             {LIVE_BRANDS.map((k) => (
-              <div key={k} className="flex h-full items-center gap-2.5 rounded-2xl bg-white/[0.05] p-3">
-                <BrandIcon brand={k} size={40} />
+              <div key={k} className="flex h-full items-center gap-2 rounded-xl bg-white/[0.05] p-2">
+                <BrandIcon brand={k} size={28} />
                 <span className="min-w-0">
-                  <span className="block text-[13px] font-semibold leading-tight text-white">{BRANDS[k].name}</span>
-                  <span className="text-[11px] leading-snug text-white/55">{BRANDS[k].about}</span>
+                  <span className="block text-[12px] font-semibold leading-tight text-white">{BRANDS[k].name}</span>
+                  <span className="block text-[10px] leading-tight text-white/55">{BRANDS[k].about}</span>
                 </span>
               </div>
             ))}
@@ -535,8 +539,8 @@ const SLIDES: Slide[] = [
     key: "numbers", label: "By the numbers",
     render: ({ on, nums }) => { const NUMBERS = liveNumbers(nums); return (
       <>
-        <Headline>The last 90 days, across our brands.</Headline>
-        <Body>Straight from their PROXe dashboards.</Body>
+        <Headline>What brands have seen on PROXe.</Headline>
+        <Body>Totals since PROXe went live on each brand, up to the last 90 days. Our own brands not counted.</Body>
         <div className="flex flex-1 items-center pt-4">
           <div className="grid w-full grid-cols-2 gap-2">
             {NUMBERS.map(([n, l], i) => {

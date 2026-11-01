@@ -8,22 +8,21 @@ import { NextResponse } from 'next/server'
  */
 export const revalidate = 21600
 
-// Each brand's PROXe dashboard (Vercel production domains).
+// Each counted brand's PROXe dashboard (Vercel production domains). Customer
+// brands only: PROXe and BCON are our own, and brands still onboarding have no
+// real traffic yet, so none of those count.
 const BRANDS: Record<string, string> = {
-  proxe: 'https://proxe.goproxe.com',
   windchasers: 'https://proxe.windchasers.in',
   lokazen: 'https://proxe.lokazen.in',
   hshospital: 'https://hshospital.goproxe.com',
-  bcon: 'https://proxe.bconclub.com',
-  khadivasthra: 'https://proxe.khadivasthra.com',
   bybo: 'https://proxe.bybo.in',
   axlrate: 'https://proxe.axlrate.com',
   ahoy: 'https://ahoy.proxe.si',
+  laptopstore: 'https://laptopstore.proxe.si',
   zensquare: 'https://zensquare.proxe.si',
-  scan2kare: 'https://scan2kare.proxe.si',
 }
 
-const REQUIRED = ['proxe', 'windchasers', 'lokazen']
+const REQUIRED = ['windchasers', 'lokazen']
 
 type Stats = { leads: number; messages: number; customerMessages: number; answered: number; medianReplyMs: number | null; replySamples: number; opportunities: number; booked: number }
 
@@ -42,8 +41,8 @@ export async function GET() {
   const entries = await Promise.all(Object.entries(BRANDS).map(async ([k, url]) => [k, await one(url)] as const))
   const brands = Object.fromEntries(entries.filter(([, s]) => s)) as Record<string, Stats>
   const list = Object.values(brands)
-  // The big three carry most of the volume: without them the total would undersell
-  // PROXe, so the deck keeps its last snapshot until they all report.
+  // These two carry most of the volume: without them the total would undersell
+  // PROXe, so the deck keeps its last snapshot until they both report.
   const missing = REQUIRED.filter((k) => !brands[k])
   if (missing.length) return NextResponse.json({ ok: false, missing, reporting: Object.keys(brands) })
   const sum = (f: (s: Stats) => number) => list.reduce((a, s) => a + (f(s) || 0), 0)
