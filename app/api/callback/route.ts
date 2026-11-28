@@ -95,6 +95,7 @@ HOW TO TALK
 // voice minutes. The IP window stays short because several people can
 // legitimately share one office/mobile IP.
 const PHONE_COOLDOWN_MS = 24 * 60 * 60 * 1000
+const NIGHT = { start: 20, end: 8, tz: 'Asia/Kolkata' }
 const IP_COOLDOWN_MS = 60 * 1000
 const lastByPhone = new Map<string, number>()
 const lastByIp = new Map<string, number>()
@@ -165,6 +166,15 @@ export async function POST(request: Request) {
 
   const now = Date.now()
   const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown'
+
+  // NIGHT: 8 PM - 8 AM IST, no call. Z, 29 Nov 2026 (replaces the 31 Aug
+  // exemption below): night leads stay on WhatsApp, and PROXe's AI calls them
+  // from 8 AM, before the team does. The lead is already saved by /api/lead;
+  // the monorepo's site-lead-call job sends the WhatsApp receipt now and
+  // places the call in the morning. Indian numbers only; /pitch is not a lead.
+  if (body.source !== 'pitch' && phone.startsWith('+91') && isQuiet(new Date(now), NIGHT)) {
+    return NextResponse.json({ ok: false, reason: 'night', opensAt: nextOpenLabel(new Date(now), NIGHT) })
+  }
 
   // VISITOR-INITIATED CALLS ARE EXEMPT FROM QUIET HOURS. Z, 31 Aug 2026:
   // "the rule was given only for OUTBOUND calls, not for people who are

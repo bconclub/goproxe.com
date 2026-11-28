@@ -39,7 +39,8 @@ export default function CallMeNowButton({
 }) {
   const [open, setOpen] = useState(false)
   const [phone, setPhone] = useState('')
-  const [status, setStatus] = useState<'idle' | 'dialing' | 'ringing' | 'blocked' | 'failed'>('idle')
+  const [status, setStatus] = useState<'idle' | 'dialing' | 'ringing' | 'blocked' | 'night' | 'failed'>('idle')
+  const [opensAt, setOpensAt] = useState('8 AM')
   const [error, setError] = useState('')
   const [placeholder, setPlaceholder] = useState('Your phone number')
   const inputRef = useRef<HTMLInputElement>(null)
@@ -135,6 +136,13 @@ export default function CallMeNowButton({
       return
     }
 
+    if (dial?.reason === 'night') {
+      setOpensAt(dial?.opensAt || '8 AM')
+      setStatus('night')
+      track('callback_blocked', { reason: 'night', location: source })
+      return
+    }
+
     if (dial?.reason === 'recently_called') {
       // The guard doing its job, not a failure. Its own event so the two never
       // blur together in the funnel.
@@ -159,6 +167,14 @@ export default function CallMeNowButton({
     return (
       <p className={`pr-cta-note ${className}`} role="status">
         Calling you now — pick up.
+      </p>
+    )
+  }
+
+  if (status === 'night') {
+    return (
+      <p className={`pr-cta-note ${className}`} role="status">
+        It&apos;s late, so we won&apos;t ring now. Check WhatsApp: PROXe calls you after {opensAt}.
       </p>
     )
   }

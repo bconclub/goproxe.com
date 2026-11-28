@@ -144,10 +144,12 @@ export default function HeroPhoneCapture() {
 
     if (!res?.ok) {
       const reason = res?.reason ?? 'unknown';
-      if (reason === 'recently_called') track('callback_blocked', { reason });
+      if (reason === 'recently_called' || reason === 'night') track('callback_blocked', { reason });
       else track('callback_failed', { reason, market });
       setError(
-        reason === 'recently_called'
+        reason === 'night'
+          ? `It's late, so we won't ring now. Check WhatsApp: PROXe calls you after ${res?.opensAt || '8 AM'}.`
+          : reason === 'recently_called'
           ? 'PROXe already called this number today. Check your phone.'
           : reason === 'bad_phone'
             ? 'Enter a 10-digit mobile number.'
