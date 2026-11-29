@@ -18,6 +18,16 @@ export type BlogPost = {
 
 export const BLOG_POSTS: BlogPost[] = [
   {
+    slug: 'whatsapp-web-front-desk-safe',
+    title: "Is WhatsApp Web safe for business? A front desk checklist",
+    dek: "India's cyber crime centre warned that a logged-in WhatsApp Web session can be misused. A 20 minute checklist for any front desk that runs the business number.",
+    date: '2026-11-24',
+    thumbnail: '/blog/whatsapp-web-front-desk-safe.png',
+    trade: 'product',
+    wordCount: 1210,
+    related: ['one-number-a-whole-team', 'two-people-one-lead', 'handoff-without-starting-over', 'dpdp-act-whatsapp-customer-chats-small-business', 'the-group-chat-is-not-the-desk'],
+  },
+  {
     slug: 'where-do-customer-chats-go-when-you-add-ai',
     title: "Where do your customers' chats go when you add AI?",
     dek: "A vendor behind a popular AI tool was breached and chat transcripts were taken. Six plain questions to ask before an AI reads your customers' enquiries.",
