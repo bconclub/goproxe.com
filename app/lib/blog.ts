@@ -18,6 +18,16 @@ export type BlogPost = {
 
 export const BLOG_POSTS: BlogPost[] = [
   {
+    slug: 'if-your-ai-tool-shuts-down-customer-chats',
+    title: "If your AI tool shuts down, what happens to your chats?",
+    dek: "Two AI companies are closing, one with users' chats up for sale. A 7-step exit plan so your customer enquiries and leads stay yours.",
+    date: '2026-11-30',
+    thumbnail: '/blog/if-your-ai-tool-shuts-down-customer-chats.png',
+    trade: 'product',
+    wordCount: 1220,
+    related: ['where-do-customer-chats-go-when-you-add-ai', 'dpdp-act-whatsapp-customer-chats-small-business', 'one-memory-every-channel', 'dont-invent-the-price', 'follow-up-is-a-system'],
+  },
+  {
     slug: 'whatsapp-scheduled-messages-for-business',
     title: "WhatsApp scheduled messages: should your business use them?",
     dek: "WhatsApp now schedules messages up to 14 days ahead. What to schedule, what never to schedule, and why follow-ups need the last thing the customer said.",
