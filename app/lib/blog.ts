@@ -18,6 +18,16 @@ export type BlogPost = {
 
 export const BLOG_POSTS: BlogPost[] = [
   {
+    slug: 'whatsapp-scheduled-messages-for-business',
+    title: "WhatsApp scheduled messages: should your business use them?",
+    dek: "WhatsApp now schedules messages up to 14 days ahead. What to schedule, what never to schedule, and why follow-ups need the last thing the customer said.",
+    date: '2026-11-27',
+    thumbnail: '/blog/whatsapp-scheduled-messages-for-business.png',
+    trade: 'product',
+    wordCount: 1158,
+    related: ['follow-up-is-a-system', 'a-reminder-is-not-a-reply', 'a-broadcast-is-not-a-reply', 'silence-is-not-a-decision', 'after-hours-whatsapp'],
+  },
+  {
     slug: 'whatsapp-web-front-desk-safe',
     title: "Is WhatsApp Web safe for business? A front desk checklist",
     dek: "India's cyber crime centre warned that a logged-in WhatsApp Web session can be misused. A 20 minute checklist for any front desk that runs the business number.",
