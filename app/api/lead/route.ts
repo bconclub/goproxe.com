@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { looksLikeJunkText } from '../../lib/junkLead'
 import { sendCapiEventResult, deriveEventId, matchKeys, type CapiEvent } from '../../lib/metaCapi'
 import { upsertProxeLead, updateProxeBooking, stampMetaSent } from '../../lib/leadsSupabase'
 
@@ -124,6 +125,13 @@ export async function POST(request: Request) {
     body = await request.json()
   } catch {
     return NextResponse.json({ ok: false, reason: 'bad_request' }, { status: 400 })
+  }
+
+  // Keyboard-mash names and brands ("wdwdwd") are not leads: they never reach
+  // the dashboard, the sheet or Meta (Z, 4 Dec 2026).
+  if (looksLikeJunkText(body.name) || looksLikeJunkText(body.brandName)) {
+    console.log('[api/lead] junk name, not saved', { source: body.source })
+    return NextResponse.json({ ok: false, reason: 'bad_name' }, { status: 400 })
   }
 
   // Fan out to both sinks in parallel. The Supabase row is the source of truth;

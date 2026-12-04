@@ -153,6 +153,10 @@ export default function HeroPhoneCapture() {
           ? 'PROXe already called this number today. Check your phone.'
           : reason === 'bad_phone'
             ? 'Enter a 10-digit mobile number.'
+          : reason === 'bad_name'
+            ? 'Please enter your real name.'
+          : reason === 'intl'
+            ? 'Thanks! Our team will reach you on WhatsApp shortly.'
             : 'Could not place the call right now. Your number is saved and PROXe will reach you on WhatsApp.'
       );
       setStep('phone');

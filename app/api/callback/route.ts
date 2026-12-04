@@ -1,3 +1,4 @@
+import { looksLikeJunkText } from '../../lib/junkLead'
 import { NextResponse } from 'next/server'
 import { lastCallbackAt, recordCallbackDial, scheduleCallback } from '../../lib/leadsSupabase'
 import { isQuiet, nextOpenLabel, nextOpenTime } from '../../lib/quietHours'
@@ -96,7 +97,9 @@ HOW TO TALK
 // legitimately share one office/mobile IP.
 const PHONE_COOLDOWN_MS = 24 * 60 * 60 * 1000
 const NIGHT = { start: 20, end: 8, tz: 'Asia/Kolkata' }
-const IP_COOLDOWN_MS = 60 * 1000
+// 10 min: one browser re-submitting new numbers every minute is a bot or a
+// prank, not a lead (4 Dec 2026).
+const IP_COOLDOWN_MS = 10 * 60 * 1000
 const lastByPhone = new Map<string, number>()
 const lastByIp = new Map<string, number>()
 
@@ -166,6 +169,20 @@ export async function POST(request: Request) {
 
   const now = Date.now()
   const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown'
+
+  // Junk guard (Z, 4 Dec 2026): a keyboard-mash name never triggers a real,
+  // billable call, and the website's AI caller only rings Indian mobiles.
+  // Two "wdwdwd" submissions 2 minutes apart from one browser rang a US and an
+  // Israeli number; foreign visitors are saved as leads by /api/lead and the
+  // team follows up on WhatsApp instead.
+  if (looksLikeJunkText(callerName) || looksLikeJunkText(String(body.business ?? ''))) {
+    console.log('[api/callback] junk name, not dialling')
+    return NextResponse.json({ ok: false, reason: 'bad_name' }, { status: 400 })
+  }
+  if (body.source !== 'pitch' && !phone.startsWith('+91')) {
+    console.log('[api/callback] non-Indian number, not dialling')
+    return NextResponse.json({ ok: false, reason: 'intl' })
+  }
 
   // NIGHT: 8 PM - 8 AM IST, no call. Z, 29 Nov 2026 (replaces the 31 Aug
   // exemption below): night leads stay on WhatsApp, and PROXe's AI calls them
