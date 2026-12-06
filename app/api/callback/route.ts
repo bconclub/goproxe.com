@@ -143,7 +143,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, reason: 'not_configured' }, { status: 503 })
   }
 
-  let body: { phone?: string; market?: string; name?: string; business?: string; businessType?: string; source?: string }
+  let body: { phone?: string; market?: string; name?: string; business?: string; website?: string; businessType?: string; source?: string }
   try {
     body = await request.json()
   } catch {
@@ -178,6 +178,14 @@ export async function POST(request: Request) {
   if (looksLikeJunkText(callerName) || looksLikeJunkText(String(body.business ?? ''))) {
     console.log('[api/callback] junk name, not dialling')
     return NextResponse.json({ ok: false, reason: 'bad_name' }, { status: 400 })
+  }
+  // No business, no call (Z, 6 Dec 2026: the hero box asks business name and a
+  // website or Instagram link, like the Deploy form; a request without them
+  // never dials). /pitch is an investor call, not a lead.
+  const site = String(body.website ?? '').replace(/\s/g, '')
+  if (body.source !== 'pitch' && (callerBusiness.replace(/[^\p{L}\p{N}]/gu, '').length < 2 || site.length < 4)) {
+    console.log('[api/callback] no business or link, not dialling')
+    return NextResponse.json({ ok: false, reason: 'need_business' }, { status: 400 })
   }
   if (body.source !== 'pitch' && !phone.startsWith('+91')) {
     console.log('[api/callback] non-Indian number, not dialling')

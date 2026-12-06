@@ -9,9 +9,10 @@ import { detectMarket } from '../../lib/market';
 
 /**
  * Hero call capture. Z, 14 Oct 2026: no more number-only calls. "Call me
- * back" opens a quick pop-up: name and mobile required, brand optional. Only
- * then is the lead saved and the call placed, so PROXe greets them by name
- * (and brand, when given) instead of asking who it is talking to.
+ * back" opens a quick pop-up. Z, 6 Dec 2026: same fields as the Deploy form -
+ * name, mobile, business name and a website or Instagram link, all required -
+ * so the AI only calls someone who told us their business ("no, it doesn't go
+ * out like that"). Only then is the lead saved and the call placed.
  *
  *   1. Mobile field + "Call me back" in the hero. Nothing is saved from it.
  *   2. The pop-up (prefilled with the number) asks name, mobile, brand.
@@ -38,10 +39,12 @@ export default function HeroPhoneCapture() {
   const [phone, setPhone] = useState('');
   const [name, setName] = useState('');
   const [brand, setBrand] = useState('');
+  const [site, setSite] = useState('');
   const [mounted, setMounted] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
   const popPhoneRef = useRef<HTMLInputElement>(null);
   const brandRef = useRef<HTMLInputElement>(null);
+  const siteRef = useRef<HTMLInputElement>(null);
   const [step, setStep] = useState<Step>('phone');
   const [error, setError] = useState('');
   const [settled, setSettled] = useState(false);
@@ -56,6 +59,8 @@ export default function HeroPhoneCapture() {
     const u: any = getStoredUser('proxe');
     if (u?.name) setName(u.name);
     if (u?.brand) setBrand(u.brand);
+    if (u?.brandName && !u?.brand) setBrand(u.brandName);
+    if (u?.websiteUrl) setSite(u.websiteUrl);
   }, []);
 
   const markStart = () => {
@@ -94,7 +99,7 @@ export default function HeroPhoneCapture() {
   // Pop-up: focus the first empty field, Escape closes it.
   useEffect(() => {
     if (step !== 'details') return;
-    const first = !name.trim() ? nameRef : !validPhone(phone) ? popPhoneRef : brandRef;
+    const first = !name.trim() ? nameRef : !validPhone(phone) ? popPhoneRef : !brand.trim() ? brandRef : siteRef;
     const t = window.setTimeout(() => first.current?.focus(), 60);
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setStep('phone'); };
     window.addEventListener('keydown', onKey);
@@ -107,7 +112,8 @@ export default function HeroPhoneCapture() {
     const typedName = (nameRef.current?.value ?? name).replace(/\s+/g, ' ').trim();
     const typedPhone = (popPhoneRef.current?.value ?? phone).trim();
     const typedBrand = (brandRef.current?.value ?? brand).replace(/\s+/g, ' ').trim();
-    setName(typedName); setPhone(typedPhone); setBrand(typedBrand);
+    const typedSite = (siteRef.current?.value ?? site).trim();
+    setName(typedName); setPhone(typedPhone); setBrand(typedBrand); setSite(typedSite);
     if (!typedName) {
       setError('Your name, so PROXe knows who it is calling.');
       track('form_error', { form: 'hero_phone', field: 'name', reason: 'empty' });
@@ -121,21 +127,33 @@ export default function HeroPhoneCapture() {
       popPhoneRef.current?.focus();
       return;
     }
+    if (typedBrand.replace(/[^\p{L}\p{N}]/gu, '').length < 2) {
+      setError('Your business name, so PROXe knows what to talk about.');
+      track('form_error', { form: 'hero_phone', field: 'brand', reason: 'empty' });
+      brandRef.current?.focus();
+      return;
+    }
+    if (typedSite.replace(/\s/g, '').length < 4) {
+      setError('Your website or Instagram link.');
+      track('form_error', { form: 'hero_phone', field: 'website', reason: 'empty' });
+      siteRef.current?.focus();
+      return;
+    }
     setError('');
     setStep('calling');
     track('callback_submit', { market });
-    track('hero_details_submitted', { market, brand: typedBrand ? 'yes' : 'no' });
-    storeUserProfile({ ...(getStoredUser('proxe') ?? {}), name: typedName, phone: number, ...(typedBrand ? { brand: typedBrand } : {}), promptedPhone: true } as any, 'proxe');
+    track('hero_details_submitted', { market, brand: 'yes' });
+    storeUserProfile({ ...(getStoredUser('proxe') ?? {}), name: typedName, phone: number, brand: typedBrand, websiteUrl: typedSite, promptedPhone: true } as any, 'proxe');
     const leadEventId = newEventId();
     savedRef.current = { phone: number, eventId: leadEventId };
-    void submitLead({ type: 'lead', name: typedName, phone: number, ...(typedBrand ? { brandName: typedBrand } : {}), source: 'hero_phone', eventId: leadEventId });
+    void submitLead({ type: 'lead', name: typedName, phone: number, brandName: typedBrand, websiteUrl: typedSite, source: 'hero_phone', eventId: leadEventId });
 
     const ac = new AbortController();
     const timeout = window.setTimeout(() => ac.abort(), 20000);
     const res = await fetch('/api/callback', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ phone: number, name: typedName, business: typedBrand || undefined, market, source: 'hero_phone' }),
+      body: JSON.stringify({ phone: number, name: typedName, business: typedBrand, website: typedSite, market, source: 'hero_phone' }),
       signal: ac.signal,
     })
       .then((r) => r.json().catch(() => ({ ok: false, reason: 'bad_response' })))
@@ -155,6 +173,8 @@ export default function HeroPhoneCapture() {
             ? 'Enter a 10-digit mobile number.'
           : reason === 'bad_name'
             ? 'Please enter your real name.'
+          : reason === 'need_business'
+            ? 'Add your business name and website or Instagram link.'
           : reason === 'intl'
             ? 'Thanks! Our team will reach you on WhatsApp shortly.'
             : 'Could not place the call right now. Your number is saved and PROXe will reach you on WhatsApp.'
@@ -202,10 +222,14 @@ export default function HeroPhoneCapture() {
             onChange={(e) => { setPhone(e.target.value); setError(''); }}
             placeholder={market === 'inr' ? 'Mobile no.' : 'Phone no.'} autoComplete="tel" />
         </div>
-        <label className="wag-label" htmlFor="hq-brand">Brand <span className="wag-opt">optional</span></label>
+        <label className="wag-label" htmlFor="hq-brand">Business name</label>
         <input id="hq-brand" ref={brandRef} className="wag-input" value={brand} readOnly={calling}
-          onChange={(e) => setBrand(e.target.value)}
+          onChange={(e) => { setBrand(e.target.value); setError(''); }}
           placeholder="Your business or brand" autoComplete="organization" maxLength={80} />
+        <label className="wag-label" htmlFor="hq-site">Website or Instagram</label>
+        <input id="hq-site" ref={siteRef} className="wag-input" value={site} readOnly={calling}
+          onChange={(e) => { setSite(e.target.value); setError(''); }}
+          placeholder="yourbusiness.com or @yourbusiness" autoComplete="url" inputMode="url" maxLength={200} />
         {error && <p className="wag-err" role="alert">{error}</p>}
         <button type="submit" className="wag-go" disabled={calling} aria-busy={calling}>
           {calling ? <><span className="hq-spin" aria-hidden="true" /> Calling</> : <><PhoneIcon size={18} /> Call me now</>}

@@ -56,9 +56,20 @@ export default function CallMeNowButton({
     if (open) inputRef.current?.focus()
   }, [open])
 
+  // Z, 6 Dec 2026: no call without the business. A visitor the site does not
+  // already know (name, business name, website or Instagram) gets the Deploy
+  // form, which asks for all of it, instead of a bare phone field.
+  const known = () => {
+    const u: any = getStoredUser('proxe') ?? {}
+    const brand = String(u.brand || u.brandName || '').trim()
+    const site = String(u.websiteUrl || '').trim()
+    return Boolean(String(u.name || '').trim() && brand && site) ? { name: u.name, brand, site } : null
+  }
+
   const expand = () => {
-    setOpen(true)
     track('button_click', { label: 'call_me_now', location: source })
+    if (!known()) { onBookInstead(); return }
+    setOpen(true)
   }
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -89,6 +100,8 @@ export default function CallMeNowButton({
       return
     }
 
+    const who = known()
+    if (!who) { onBookInstead(); return }
     setStatus('dialing')
 
     // Not a Meta Lead: a bare number is not an enquiry (Z, 9 Oct 2026).
@@ -111,13 +124,13 @@ export default function CallMeNowButton({
     // Capture the lead AND dial in parallel: the ring has to start while they
     // are still looking at the page, and neither failing may block the other.
     const [, dial] = await Promise.all([
-      submitLead({ type: 'lead', phone: trimmed, source, eventId: leadEventId }),
+      submitLead({ type: 'lead', phone: trimmed, name: who.name, brandName: who.brand, websiteUrl: who.site, source, eventId: leadEventId }),
       fetch('/api/callback', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         // Reuse a name already entered elsewhere on the site. The callback
         // agent must not ask for identity twice when the browser knows it.
-        body: JSON.stringify({ phone: trimmed, market: detectMarket(), name: knownUser?.name || undefined }),
+        body: JSON.stringify({ phone: trimmed, market: detectMarket(), name: who.name, business: who.brand, website: who.site, source }),
         signal: ac.signal,
       })
         .then((r) => r.json().catch(() => ({ ok: false, reason: 'bad_response' })))
