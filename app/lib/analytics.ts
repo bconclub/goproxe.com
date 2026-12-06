@@ -144,9 +144,10 @@ const META_STANDARD: Partial<Record<ProxeEvent, string>> = {
 
 /** Custom (non-standard) Meta names, PascalCase per Meta's convention. */
 const META_CUSTOM: Partial<Record<ProxeEvent, string>> = {
-  // A form fill is an Enquiry, never a Lead (Z, 20 Oct 2026). Lead comes only
-  // from PROXe core when a person judges the lead good or a booking is real.
-  form_completed: 'Enquiry',
+  // A form fill sends Meta NOTHING (Z, 6 Dec 2026; was 'Enquiry' since 20 Oct).
+  // Lead and QualifiedLead come only from PROXe core, once the lead has a
+  // name, brand name and phone and a person or a booking says it is good.
+  // form_completed still reaches GA4.
   checkout_complete: 'CheckoutReturn',
   lead_form_start: 'LeadFormStart',
   // The signal for buyers who are close but have not given name + phone +

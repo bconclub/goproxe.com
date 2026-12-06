@@ -6,7 +6,7 @@ import styles from './DeployModal.module.css';
 import { storeUserProfile, getStoredUser } from '../../lib/chatLocalStorage';
 import { track, trackLead } from '../../lib/analytics';
 import { submitLead } from '../../lib/leads';
-import ProxeVideos from './ProxeVideos';
+import { businessProblem, websiteProblem } from '../../lib/leadFields';
 
 // The real self-serve setup (reads the website, builds the knowledge base).
 // Z, 3 Oct 2026: Deploy must land here, not on the site's placeholder form.
@@ -49,7 +49,7 @@ export default function DeployModal({ isOpen, onClose, onFormSubmit, source = 'u
   const [isSubmitting, setIsSubmitting] = useState(false);
   /** Set once the lead has been persisted, so a double tap cannot re-save. */
   const savedLead = useRef(false);
-  // "See PROXe in action": the videos unlock once the details are in.
+  // Set once the details are in: the form gives way to a thank-you (no videos, Z 6 Dec 2026).
   const [unlocked, setUnlocked] = useState(false);
   /** Fire `lead_form_start` only on the first field interaction per open. */
   const startedRef = useRef(false);
@@ -112,8 +112,10 @@ export default function DeployModal({ isOpen, onClose, onFormSubmit, source = 'u
     const newErrors: Record<string, string> = {};
     if (!formData.name.trim()) newErrors.name = 'Name is required';
     if (!formData.phoneNumber.trim()) newErrors.phoneNumber = 'Phone number is required';
-    if (!formData.brandName.trim()) newErrors.brandName = 'Business name is required';
-    if (!formData.websiteUrl.trim()) newErrors.websiteUrl = 'A website or link is required';
+    const brandIssue = businessProblem(formData.brandName, formData.name);
+    if (brandIssue) newErrors.brandName = brandIssue;
+    const siteIssue = websiteProblem(formData.websiteUrl);
+    if (siteIssue) newErrors.websiteUrl = siteIssue;
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -171,7 +173,7 @@ export default function DeployModal({ isOpen, onClose, onFormSubmit, source = 'u
     setErrors({});
     onFormSubmit?.();
     if (!isSales) {
-      // Stay here and play the videos (Z, 13 Oct 2026). Onboarding is one tap below them.
+      // A thank-you in place of the form; PROXe calls them in a few minutes (Z, 6 Dec 2026: no videos).
       setUnlocked(true);
       return;
     }
@@ -197,16 +199,17 @@ export default function DeployModal({ isOpen, onClose, onFormSubmit, source = 'u
             >×</button>
 
             <div className={styles.modalHeader}>
-              <h2 className={styles.modalTitle}>{isSales ? 'Talk to sales' : 'See PROXe in action'}</h2>
+              <h2 className={styles.modalTitle}>{isSales ? 'Talk to sales' : unlocked ? `Thanks${formData.name.trim() ? `, ${formData.name.trim().split(' ')[0]}` : ''}` : 'Get PROXe for your business'}</h2>
               <p className={styles.modalSubtitle}>
                 {isSales
                   ? 'Your name, number, business and website. We will call you back.'
                   : unlocked
-                    ? `Thanks${formData.name.trim() ? `, ${formData.name.trim().split(' ')[0]}` : ''}. Here is PROXe at work.`
-                    : 'Your name, number, business and website, then watch PROXe at work.'}
+                    ? 'PROXe will call you in a few minutes and send the details on WhatsApp.'
+                    : 'Your name, number, business and website. PROXe calls you in a few minutes.'}
               </p>
             </div>
 
+            {!(unlocked && !isSales) && (
             <form onSubmit={handleSubmit} className={styles.form} noValidate>
               <div className={styles.formGroup}>
                 <label htmlFor="name" className={styles.label}>
@@ -268,13 +271,12 @@ export default function DeployModal({ isOpen, onClose, onFormSubmit, source = 'u
 
               {!(unlocked && !isSales) && (
                 <button type="submit" className={styles.submitButton} disabled={isSubmitting}>
-                  {isSubmitting ? 'Saving…' : isSales ? 'Call me back →' : 'See PROXe in action →'}
+                  {isSubmitting ? 'Saving…' : isSales ? 'Call me back →' : 'Get PROXe →'}
                 </button>
               )}
             </form>
+            )}
 
-            {/* The videos sit under the form, locked until the details are in (Z, 13 Oct 2026). */}
-            {!isSales && <ProxeVideos locked={!unlocked} />}
             {!isSales && unlocked && (
               <a className={styles.onboardLink} href={PROXE_ONBOARDING_URL}>Set PROXe up on my business →</a>
             )}

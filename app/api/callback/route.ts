@@ -1,4 +1,5 @@
 import { looksLikeJunkText } from '../../lib/junkLead'
+import { businessProblem, websiteProblem } from '../../lib/leadFields'
 import { NextResponse } from 'next/server'
 import { lastCallbackAt, recordCallbackDial, scheduleCallback } from '../../lib/leadsSupabase'
 import { isQuiet, nextOpenLabel, nextOpenTime } from '../../lib/quietHours'
@@ -182,8 +183,7 @@ export async function POST(request: Request) {
   // No business, no call (Z, 6 Dec 2026: the hero box asks business name and a
   // website or Instagram link, like the Deploy form; a request without them
   // never dials). /pitch is an investor call, not a lead.
-  const site = String(body.website ?? '').replace(/\s/g, '')
-  if (body.source !== 'pitch' && (callerBusiness.replace(/[^\p{L}\p{N}]/gu, '').length < 2 || site.length < 4)) {
+  if (body.source !== 'pitch' && (businessProblem(callerBusiness, callerName) || websiteProblem(body.website))) {
     console.log('[api/callback] no business or link, not dialling')
     return NextResponse.json({ ok: false, reason: 'need_business' }, { status: 400 })
   }

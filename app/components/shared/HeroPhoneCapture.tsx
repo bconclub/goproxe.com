@@ -6,6 +6,7 @@ import { track, newEventId } from '../../lib/analytics';
 import { submitLead } from '../../lib/leads';
 import { getStoredUser, storeUserProfile } from '../../lib/chatLocalStorage';
 import { detectMarket } from '../../lib/market';
+import { businessProblem, websiteProblem } from '../../lib/leadFields';
 
 /**
  * Hero call capture. Z, 14 Oct 2026: no more number-only calls. "Call me
@@ -127,14 +128,16 @@ export default function HeroPhoneCapture() {
       popPhoneRef.current?.focus();
       return;
     }
-    if (typedBrand.replace(/[^\p{L}\p{N}]/gu, '').length < 2) {
-      setError('Your business name, so PROXe knows what to talk about.');
+    const brandIssue = businessProblem(typedBrand, typedName);
+    if (brandIssue) {
+      setError(brandIssue);
       track('form_error', { form: 'hero_phone', field: 'brand', reason: 'empty' });
       brandRef.current?.focus();
       return;
     }
-    if (typedSite.replace(/\s/g, '').length < 4) {
-      setError('Your website or Instagram link.');
+    const siteIssue = websiteProblem(typedSite);
+    if (siteIssue) {
+      setError(siteIssue);
       track('form_error', { form: 'hero_phone', field: 'website', reason: 'empty' });
       siteRef.current?.focus();
       return;

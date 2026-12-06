@@ -163,13 +163,16 @@ export async function POST(request: Request) {
   // History: 5-6 Oct required name + brand BEFORE the call, which cut leads to
   // zero. Not that: the call never waits, only the Meta event does.
   const phoneDigits = (body.phone || '').replace(/\D/g, '')
-  const realEnquiry =
-    body.type === 'lead' && Boolean(body.name?.trim()) && Boolean(body.brandName?.trim()) && phoneDigits.length >= 10
+  // Z, 6 Dec 2026: a form fill sends Meta nothing (no Enquiry). The site
+  // only reports a real booking (Schedule), and only with name + brand name +
+  // phone. Lead and QualifiedLead come from PROXe core, behind the same rule.
+  const complete = Boolean(body.name?.trim()) && Boolean(body.brandName?.trim()) && phoneDigits.length >= 10
   const notAConversion =
     body.businessType === 'job_seeker' ||
     body.partial === true ||
     body.followUp === true ||
-    (body.type !== 'booking' && !realEnquiry)
+    body.type !== 'booking' ||
+    !complete
   if (captured && !notAConversion) {
     const isBooking = body.type === 'booking'
     const seed = `${body.email || ''}|${body.phone || ''}|${body.type}`
