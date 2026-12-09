@@ -417,3 +417,19 @@
   .labelRow { display: block; }
   .labelRow em { display: block; margin-top: 2px; }
 }
+
+/* Rich "What you get" card */
+.get { max-width: 560px; padding: 26px 26px 24px; }
+.getHead { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.getFree { padding: 4px 10px; border-radius: 999px; background: rgba(200, 244, 91, 0.14); color: #c8f45b; font-size: 0.75rem; font-weight: 700; }
+.getTitle { margin: 8px 0 4px; font-size: 1.9rem; }
+.getNote { margin: 0 0 18px; }
+.usage { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.usageItem { display: grid; gap: 2px; padding: 12px 14px; border-radius: 12px; background: rgba(5, 3, 26, 0.55); border: 1px solid var(--border); }
+.usageItem b { font-size: 1.45rem; font-weight: 800; letter-spacing: -0.02em; }
+.usageItem span { color: var(--muted); font-size: 0.8rem; }
+.getSection { margin-top: 18px; }
+.getSub { display: block; margin-bottom: 8px; color: var(--faint); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(196, 181, 253, 0.35); color: #f5f3ff; font-size: 0.82rem; font-weight: 600; }
+.get .getList { gap: 8px; font-size: 0.92rem; color: #f5f3ff; }

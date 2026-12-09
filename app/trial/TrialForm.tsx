@@ -21,7 +21,21 @@ const PLANS: { term: BillingTerm; name: string; save?: string; note?: string }[]
   { term: 'yearly', name: '12 months', save: 'Save 20%', note: 'Billed yearly' },
 ]
 
-const GET = ['1,000 managed leads', '250 AI voice minutes', `${PRICING.included_seats} team seats`, '1 super admin']
+const USAGE: [string, string][] = [
+  ['1,000', 'managed leads a month'],
+  ['250', 'AI voice minutes'],
+  ['250', 'dialer minutes'],
+  [`${PRICING.included_seats} + 1`, 'team seats + super admin'],
+]
+const CHANNELS = ['WhatsApp', 'Website chat', 'Instagram', 'AI voice calls']
+const FEATURES = [
+  'Replies in seconds, 24/7, in your customer’s language',
+  'Qualifies every lead and books visits and demos',
+  'Automatic follow-ups until the lead answers',
+  'Team dialer with every call recorded and summarised',
+  'Live dashboard: pipeline, lead score and next step',
+  'One memory per customer across every channel',
+]
 
 
 const rupees = (minor: number) => formatMoney(minor, 'INR')
@@ -55,10 +69,13 @@ export default function TrialForm() {
   if (f.business.trim().length < 2) problems.business = 'Enter your business name'
   if (!/^\S+@\S+\.\S+$/.test(f.email.trim())) problems.email = 'Enter a valid email'
   if (f.phone.replace(/\D/g, '').length !== 10) problems.phone = 'Enter a 10-digit mobile number'
-  if (f.street.trim().length < 4) problems.street = 'Enter your billing address'
-  if (f.city.trim().length < 2) problems.city = 'Enter your city'
-  if (!f.state) problems.state = 'Pick your state'
-  if (!/^\d{6}$/.test(f.pin.trim())) problems.pin = '6-digit PIN'
+  if (gstinTyped) {
+    // A GST invoice needs the registered billing address; without a GSTIN we skip it.
+    if (f.street.trim().length < 4) problems.street = 'Enter your billing address'
+    if (f.city.trim().length < 2) problems.city = 'Enter your city'
+    if (!f.state) problems.state = 'Pick your state'
+    if (!/^\d{6}$/.test(f.pin.trim())) problems.pin = '6-digit PIN'
+  }
   if (!gstinOk) problems.gstin = 'This GSTIN does not look right'
   const valid = Object.keys(problems).length === 0
   const show = (k: Field | 'gstin') => (touched && problems[k] ? <span className={styles.err}>{problems[k]}</span> : null)
@@ -83,7 +100,7 @@ export default function TrialForm() {
           email: f.email.trim(),
           phone: `+91${f.phone.replace(/\D/g, '')}`,
           gstin: gstinTyped ? gstin.trim().toUpperCase() : undefined,
-          address: `${f.street.trim()}, ${f.city.trim()}, ${f.state} ${f.pin.trim()}`,
+          address: gstinTyped ? `${f.street.trim()}, ${f.city.trim()}, ${f.state} ${f.pin.trim()}` : undefined,
         }),
       })
       const data = await res.json().catch(() => null)
@@ -112,16 +129,41 @@ export default function TrialForm() {
         <section className={styles.left}>
 
           <div className={styles.get}>
-            <span className={styles.getLabel}>What you get</span>
+            <div className={styles.getHead}>
+              <span className={styles.getLabel}>What you get</span>
+              <span className={styles.getFree}>Free for {TRIAL_DAYS} days</span>
+            </div>
             <h2 className={styles.getTitle}>PROXe Core</h2>
-            <ul className={styles.getList}>
-              {GET.map((i) => (
-                <li key={i}>{i}</li>
+            <p className={styles.getNote}>One AI that answers, follows up and manages every lead you get.</p>
+
+            <div className={styles.usage}>
+              {USAGE.map(([n, l]) => (
+                <div key={l} className={styles.usageItem}>
+                  <b>{n}</b>
+                  <span>{l}</span>
+                </div>
               ))}
-            </ul>
-            <p className={styles.getNote}>
-              One AI that answers, follows up and manages every lead on WhatsApp, website, Instagram and voice.
-            </p>
+            </div>
+
+            <div className={styles.getSection}>
+              <span className={styles.getSub}>Every channel</span>
+              <div className={styles.chips}>
+                {CHANNELS.map((c) => (
+                  <span key={c} className={styles.chip}>
+                    {c}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div className={styles.getSection}>
+              <span className={styles.getSub}>Built in</span>
+              <ul className={styles.getList}>
+                {FEATURES.map((i) => (
+                  <li key={i}>{i}</li>
+                ))}
+              </ul>
+            </div>
           </div>
 
           <button type="button" className={styles.more} onClick={() => setShowPlans((v) => !v)} aria-expanded={showPlans}>
@@ -185,38 +227,42 @@ export default function TrialForm() {
             </label>
             <label className={styles.full}>
               <span className={styles.labelRow}>
-                GSTIN (optional) <em>For a GST invoice you can claim back</em>
+                GSTIN (optional) <em>Add it for a GST invoice you can claim back</em>
               </span>
               <input value={gstin} onChange={(e) => setGstin(e.target.value.toUpperCase())} placeholder="e.g. 29ABCDE1234F1Z5" maxLength={15} />
               {show('gstin')}
             </label>
-            <label className={styles.full}>
-              Billing address
-              <input value={f.street} onChange={set('street')} placeholder="Street address, building, area" autoComplete="street-address" />
-              {show('street')}
-            </label>
-            <div className={styles.three}>
-              <label>
-                City
-                <input value={f.city} onChange={set('city')} placeholder="City" autoComplete="address-level2" />
-                {show('city')}
+            {gstinTyped ? (
+              <>
+              <label className={styles.full}>
+                Billing address
+                <input value={f.street} onChange={set('street')} placeholder="Street address, building, area" autoComplete="street-address" />
+                {show('street')}
               </label>
-              <label>
-                State
-                <select value={f.state} onChange={set('state')} autoComplete="address-level1">
-                  <option value="">Select state</option>
-                  {STATES.map((s) => (
-                    <option key={s}>{s}</option>
-                  ))}
-                </select>
-                {show('state')}
-              </label>
-              <label>
-                PIN
-                <input value={f.pin} onChange={set('pin')} placeholder="PIN" inputMode="numeric" maxLength={6} autoComplete="postal-code" />
-                {show('pin')}
-              </label>
-            </div>
+              <div className={styles.three}>
+                <label>
+                  City
+                  <input value={f.city} onChange={set('city')} placeholder="City" autoComplete="address-level2" />
+                  {show('city')}
+                </label>
+                <label>
+                  State
+                  <select value={f.state} onChange={set('state')} autoComplete="address-level1">
+                    <option value="">Select state</option>
+                    {STATES.map((s) => (
+                      <option key={s}>{s}</option>
+                    ))}
+                  </select>
+                  {show('state')}
+                </label>
+                <label>
+                  PIN
+                  <input value={f.pin} onChange={set('pin')} placeholder="PIN" inputMode="numeric" maxLength={6} autoComplete="postal-code" />
+                  {show('pin')}
+                </label>
+              </div>
+              </>
+            ) : null}
           </div>
 
           <div className={styles.summary}>
