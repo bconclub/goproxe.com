@@ -5,7 +5,8 @@ import { PRICING, TERMS, formatMoney, isPlausibleGstin, termQuote, type BillingT
 import styles from './trial.module.css'
 import Aura from './Aura'
 import { FaWhatsapp, FaInstagram } from 'react-icons/fa'
-import { Globe, PhoneCall, Zap, CalendarCheck, Repeat, Headphones, LayoutDashboard, Brain, Smartphone } from 'lucide-react'
+import { SiMeta, SiGoogleads } from 'react-icons/si'
+import { Globe, PhoneCall, PhoneIncoming, Mail, Zap, CalendarCheck, Repeat, Headphones, LayoutDashboard, Brain, Smartphone } from 'lucide-react'
 
 const TRIAL_DAYS = 7
 
@@ -29,11 +30,29 @@ const USAGE: [string, string][] = [
   ['250', 'dialer minutes'],
   [`${PRICING.included_seats} + 1`, 'team seats + super admin'],
 ]
-const CHANNELS = [
-  { Icon: FaWhatsapp, label: 'WhatsApp', color: '#25D366' },
-  { Icon: Globe, label: 'Website chat', color: '#c4b5fd' },
-  { Icon: FaInstagram, label: 'Instagram', color: '#ff5fa2' },
-  { Icon: PhoneCall, label: 'AI voice calls', color: '#c8f45b' },
+/** Lettermark for channels with no icon in our icon sets (IndiaMART, JustDial). */
+function Mark({ text, bg }: { text: string; bg: string }) {
+  return (
+    <span className={styles.mark} style={{ background: bg }} aria-hidden>
+      {text}
+    </span>
+  )
+}
+
+type Channel = { label: string; icon: React.ReactNode }
+const CHANNELS: Channel[] = [
+  { label: 'WhatsApp API', icon: <FaWhatsapp size={22} color="#25D366" /> },
+  { label: 'WhatsApp Business app', icon: <FaWhatsapp size={22} color="#25D366" /> },
+  { label: 'Website chat', icon: <Globe size={22} color="#c4b5fd" /> },
+  { label: 'Instagram', icon: <FaInstagram size={22} color="#ff5fa2" /> },
+  { label: 'Facebook lead ads', icon: <SiMeta size={22} color="#4c8dff" /> },
+  { label: 'Google Ads leads', icon: <SiGoogleads size={20} color="#fbbc04" /> },
+  { label: 'IndiaMART', icon: <Mark text="IM" bg="#2e3192" /> },
+  { label: 'JustDial', icon: <Mark text="JD" bg="#ff6d00" /> },
+  { label: 'Inbound calls', icon: <PhoneIncoming size={22} color="#c8f45b" /> },
+  { label: 'AI voice calls', icon: <PhoneCall size={22} color="#c8f45b" /> },
+  { label: 'Team dialer', icon: <Headphones size={22} color="#c8f45b" /> },
+  { label: 'Email', icon: <Mail size={22} color="#c4b5fd" /> },
 ]
 const FEATURES = [
   { Icon: Zap, text: 'Replies in seconds, 24/7, in your customer’s language' },
@@ -154,11 +173,11 @@ export default function TrialForm() {
             </div>
 
             <div className={styles.getSection}>
-              <span className={styles.getSub}>Every channel</span>
+              <span className={styles.getSub}>Every channel, one inbox</span>
               <div className={styles.channels}>
-                {CHANNELS.map(({ Icon, label, color }) => (
+                {CHANNELS.map(({ icon, label }) => (
                   <span key={label} className={styles.channel}>
-                    <Icon size={22} color={color} aria-hidden />
+                    {icon}
                     <span>{label}</span>
                   </span>
                 ))}
