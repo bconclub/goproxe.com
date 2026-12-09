@@ -12,7 +12,7 @@ on:
         required: true
         default: check
         type: choice
-        options: [check, restart, disk]
+        options: [check, restart, disk, clean]
 
 jobs:
   health:
@@ -45,6 +45,17 @@ jobs:
               echo "== journal"; journalctl --disk-usage 2>/dev/null
               echo "== docker"; docker system df 2>/dev/null || echo "no docker"
               echo "== biggest files"; timeout 120 sudo -n find / -xdev -type f -size +500M -printf '%s %p\n' 2>/dev/null | sort -rn | head -15 | awk '{printf "%.1fG %s\n",$1/1073741824,$2}'
+            fi
+            if [ "${{ inputs.action }}" = "clean" ]; then
+              # Frees space without touching anything live: package caches, logs older than a
+              # week, and goproxe releases beyond the live one and one rollback.
+              echo "== before"; df -h / | tail -1
+              npm cache clean --force >/dev/null 2>&1 || true
+              (apt-get clean || sudo -n apt-get clean) >/dev/null 2>&1 || true
+              (journalctl --vacuum-time=7d || sudo -n journalctl --vacuum-time=7d) 2>&1 | tail -1 || true
+              live=$(readlink -f /var/www/goproxe-current)
+              ls -1dt /var/www/goproxe-releases/*/ 2>/dev/null | sed "s#/$##" | grep -v "^$live$" | tail -n +2 | while read -r r; do echo "removing old release $r"; rm -rf "$r"; done
+              echo "== after"; df -h / | tail -1
             fi
             if [ "${{ inputs.action }}" = "restart" ]; then
               echo "== RESTART"
