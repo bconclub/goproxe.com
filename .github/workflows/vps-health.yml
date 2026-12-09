@@ -12,7 +12,7 @@ on:
         required: true
         default: check
         type: choice
-        options: [check, restart]
+        options: [check, restart, disk]
 
 jobs:
   health:
@@ -36,6 +36,17 @@ jobs:
             echo "== pm2"; pm2 ls 2>/dev/null || echo "pm2 not found for this user"
             echo "== local app"; curl -s -o /dev/null -m 10 -w "localhost:3000 -> %{http_code}\n" http://127.0.0.1:3000/ || echo "app not answering on :3000"
             echo "== recent OOM kills"; (dmesg 2>/dev/null || sudo -n dmesg 2>/dev/null) | grep -i "killed process" | tail -5 || true
+            if [ "${{ inputs.action }}" = "disk" ]; then
+              # Read-only: where the disk went. Deletes nothing.
+              echo "== biggest top-level dirs"; sudo -n du -xh --max-depth=1 / 2>/dev/null | sort -rh | head -15
+              echo "== /var"; sudo -n du -xh --max-depth=2 /var 2>/dev/null | sort -rh | head -15
+              echo "== /home and /root"; sudo -n du -xh --max-depth=2 /home /root 2>/dev/null | sort -rh | head -15
+              echo "== releases"; du -sh /var/www/goproxe-releases/* 2>/dev/null
+              echo "== pm2 logs"; du -sh ~/.pm2/logs 2>/dev/null; ls -lhS ~/.pm2/logs 2>/dev/null | head -8
+              echo "== journal"; journalctl --disk-usage 2>/dev/null
+              echo "== docker"; docker system df 2>/dev/null || echo "no docker"
+              echo "== biggest files"; sudo -n find / -xdev -type f -size +500M -printf '%s %p\n' 2>/dev/null | sort -rn | head -15 | awk '{printf "%.1fG %s\n",$1/1073741824,$2}'
+            fi
             if [ "${{ inputs.action }}" = "restart" ]; then
               echo "== RESTART"
               (systemctl is-active --quiet nginx || sudo -n systemctl restart nginx || systemctl restart nginx) && echo "nginx: $(systemctl is-active nginx)"
