@@ -56,8 +56,7 @@ jobs:
               live=$(readlink -f /var/www/goproxe-current)
               for r in $(ls -1dt /var/www/goproxe-releases/*/ 2>/dev/null); do r=${r%/}; [ "$r" = "$live" ] && continue; echo "removing old release $r"; rm -rf "$r"; done
               df -h / | tail -1
-              echo "== growing now: files over 50M changed in the last 3 hours"; timeout 150 find / -xdev -type f -size +50M -mmin -180 -printf '%s %TH:%TM %p
-' 2>/dev/null | sort -rn | head -15
+              echo "== growing now: files over 50M changed in the last 3 hours"; timeout 150 find / -xdev -type f -size +50M -mmin -180 -printf '%s %TH:%TM %p\n' 2>/dev/null | sort -rn | head -15
             fi
             if [ "${{ inputs.action }}" = "clean" ]; then
               # Frees space without touching anything live: package caches, logs older than a
