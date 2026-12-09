@@ -4,6 +4,8 @@ import { useMemo, useState } from 'react'
 import { PRICING, TERMS, formatMoney, isPlausibleGstin, termQuote, type BillingTerm } from '../lib/billing/pricing'
 import styles from './trial.module.css'
 import Aura from './Aura'
+import { FaWhatsapp, FaInstagram } from 'react-icons/fa'
+import { Globe, PhoneCall, Zap, CalendarCheck, Repeat, Headphones, LayoutDashboard, Brain, Smartphone } from 'lucide-react'
 
 const TRIAL_DAYS = 7
 
@@ -27,14 +29,20 @@ const USAGE: [string, string][] = [
   ['250', 'dialer minutes'],
   [`${PRICING.included_seats} + 1`, 'team seats + super admin'],
 ]
-const CHANNELS = ['WhatsApp', 'Website chat', 'Instagram', 'AI voice calls']
+const CHANNELS = [
+  { Icon: FaWhatsapp, label: 'WhatsApp', color: '#25D366' },
+  { Icon: Globe, label: 'Website chat', color: '#c4b5fd' },
+  { Icon: FaInstagram, label: 'Instagram', color: '#ff5fa2' },
+  { Icon: PhoneCall, label: 'AI voice calls', color: '#c8f45b' },
+]
 const FEATURES = [
-  'Replies in seconds, 24/7, in your customer’s language',
-  'Qualifies every lead and books visits and demos',
-  'Automatic follow-ups until the lead answers',
-  'Team dialer with every call recorded and summarised',
-  'Live dashboard: pipeline, lead score and next step',
-  'One memory per customer across every channel',
+  { Icon: Zap, text: 'Replies in seconds, 24/7, in your customer’s language' },
+  { Icon: CalendarCheck, text: 'Qualifies every lead and books visits and demos' },
+  { Icon: Repeat, text: 'Follows up on its own until the lead answers' },
+  { Icon: Headphones, text: 'Team dialer: every call recorded and summarised' },
+  { Icon: LayoutDashboard, text: 'Live dashboard: pipeline, lead score, next step' },
+  { Icon: Brain, text: 'One memory per customer across every channel' },
+  { Icon: Smartphone, text: 'PROXe app on your phone: everything on the go' },
 ]
 
 
@@ -147,10 +155,11 @@ export default function TrialForm() {
 
             <div className={styles.getSection}>
               <span className={styles.getSub}>Every channel</span>
-              <div className={styles.chips}>
-                {CHANNELS.map((c) => (
-                  <span key={c} className={styles.chip}>
-                    {c}
+              <div className={styles.channels}>
+                {CHANNELS.map(({ Icon, label, color }) => (
+                  <span key={label} className={styles.channel}>
+                    <Icon size={22} color={color} aria-hidden />
+                    <span>{label}</span>
                   </span>
                 ))}
               </div>
@@ -158,9 +167,14 @@ export default function TrialForm() {
 
             <div className={styles.getSection}>
               <span className={styles.getSub}>Built in</span>
-              <ul className={styles.getList}>
-                {FEATURES.map((i) => (
-                  <li key={i}>{i}</li>
+              <ul className={styles.feats}>
+                {FEATURES.map(({ Icon, text }) => (
+                  <li key={text}>
+                    <span className={styles.featIcon}>
+                      <Icon size={16} aria-hidden />
+                    </span>
+                    <span>{text}</span>
+                  </li>
                 ))}
               </ul>
             </div>
