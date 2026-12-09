@@ -102,8 +102,8 @@ export default function TrialForm() {
         <section className={styles.left}>
           <h1 className={styles.title}>Start your {TRIAL_DAYS}-day free trial</h1>
           <p className={styles.sub}>
-            No charge for {TRIAL_DAYS} days. We check your card or UPI with a small refundable amount, then your plan
-            starts on day 8. Cancel anytime before.
+            No charge for {TRIAL_DAYS} days. We check your card or UPI with ₹5, refunded right away, then your plan
+            starts on {dayEight()}. Cancel anytime before.
           </p>
 
           <div className={styles.plans} role="radiogroup" aria-label="Choose your plan">
@@ -221,32 +221,29 @@ export default function TrialForm() {
           <div className={styles.summary}>
             <h3>Order summary</h3>
             <div className={styles.row}>
-              <span>Plan</span>
-              <b>{PLANS.find((p) => p.term === term)!.name}</b>
-            </div>
-            <div className={styles.row}>
               <span>
-                Trial ({TRIAL_DAYS} days)
-                <small>Refundable check on your card or UPI today</small>
+                Pay today
+                <small>A ₹5 check on your card or UPI, refunded automatically</small>
               </span>
-              <b>₹0 today</b>
+              <b>₹5</b>
             </div>
             <div className={styles.row}>
-              <span>From {dayEight()}</span>
-              <b>{rupees(q.subtotal)}</b>
-            </div>
-            <div className={styles.row}>
-              <span>GST (18%)</span>
-              <b>{rupees(q.tax)}</b>
+              <span>Free trial</span>
+              <b>{TRIAL_DAYS} days</b>
             </div>
             <div className={`${styles.row} ${styles.total}`}>
-              <span>Total from day 8{term !== 'monthly' ? `, for ${TERMS[term].months} months` : ''}</span>
+              <span>
+                From {dayEight()}
+                <small>
+                  {term === 'monthly' ? 'Every month' : `Every ${TERMS[term].months} months`}, includes 18% GST
+                </small>
+              </span>
               <b>{rupees(q.grand_total)}</b>
             </div>
             {term !== 'monthly' ? (
               <p className={styles.hint}>
-                That is {rupees(perMonth)} a month. Amounts over ₹15,000 are paid by card, and your bank asks you to
-                approve each renewal.
+                That is {rupees(perMonth)} a month + GST. Amounts over ₹15,000 are paid by card, and your bank asks you
+                to approve each renewal.
               </p>
             ) : null}
           </div>
