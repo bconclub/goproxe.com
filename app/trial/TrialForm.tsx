@@ -21,7 +21,8 @@ const PLANS: { term: BillingTerm; name: string; save?: string; note?: string }[]
   { term: 'yearly', name: '12 months', save: 'Save 20%', note: 'Billed yearly' },
 ]
 
-const INCLUDED = ['1,000 managed leads', '250 AI voice minutes', '250 dialer minutes', `${PRICING.included_seats} team seats`]
+const GET = ['1,000 managed leads', '250 AI voice minutes', `${PRICING.included_seats} team seats`, '1 super admin']
+
 
 const rupees = (minor: number) => formatMoney(minor, 'INR')
 
@@ -34,6 +35,7 @@ type Field = 'name' | 'business' | 'email' | 'phone' | 'street' | 'city' | 'stat
 
 export default function TrialForm() {
   const [term, setTerm] = useState<BillingTerm>('monthly')
+  const [showPlans, setShowPlans] = useState(false)
   const [f, setF] = useState<Record<Field, string>>({
     name: '', business: '', email: '', phone: '', street: '', city: '', state: '', pin: '',
   })
@@ -43,7 +45,6 @@ export default function TrialForm() {
   const [error, setError] = useState<string | null>(null)
 
   const q = useMemo(() => termQuote({ seats: PRICING.included_seats, term, tax_mode: 'gst' }), [term])
-  const perMonth = TERMS[term].core_monthly_inr
   const set = (k: Field) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
     setF((prev) => ({ ...prev, [k]: e.target.value }))
 
@@ -104,58 +105,53 @@ export default function TrialForm() {
         <section className={styles.left}>
           <h1 className={styles.title}>Start your {TRIAL_DAYS}-day free trial</h1>
           <p className={styles.sub}>
-            No charge for {TRIAL_DAYS} days. We check your card or UPI with ₹5, refunded right away, then your plan
-            starts on {dayEight()}. Cancel anytime before.
+            Free for {TRIAL_DAYS} days. Cancel anytime before {dayEight()}.
           </p>
 
-          <div className={styles.plans} role="radiogroup" aria-label="Choose your plan">
-            {PLANS.map((p) => {
-              const on = p.term === term
-              const tq = termQuote({ seats: PRICING.included_seats, term: p.term, tax_mode: 'gst' })
-              return (
-                <button
-                  key={p.term}
-                  type="button"
-                  role="radio"
-                  aria-checked={on}
-                  className={`${styles.plan} ${on ? styles.planOn : ''}`}
-                  onClick={() => setTerm(p.term)}
-                >
-                  <span className={styles.planTop}>
-                    <span className={styles.planName}>{p.name}</span>
-                    {p.save ? <span className={styles.save}>{p.save}</span> : null}
-                    <span className={`${styles.radio} ${on ? styles.radioOn : ''}`} aria-hidden />
-                  </span>
-                  <span className={styles.price}>
-                    {rupees(TERMS[p.term].core_monthly_inr)}
-                    <small>/month</small>
-                  </span>
-                  <span className={styles.billed}>
-                    {p.note ? `${p.note}: ${rupees(tq.subtotal)} + GST` : 'Billed monthly, + GST'}
-                  </span>
-                  <ul className={styles.inc}>
-                    {INCLUDED.map((i) => (
-                      <li key={i}>{i}</li>
-                    ))}
-                  </ul>
-                </button>
-              )
-            })}
+          <div className={styles.get}>
+            <span className={styles.getLabel}>What you get</span>
+            <h2 className={styles.getTitle}>PROXe Core</h2>
+            <ul className={styles.getList}>
+              {GET.map((i) => (
+                <li key={i}>{i}</li>
+              ))}
+            </ul>
+            <p className={styles.getNote}>
+              One AI that answers, follows up and manages every lead on WhatsApp, website, Instagram and voice.
+            </p>
           </div>
 
-          <div className={styles.strip}>
-            <span className={styles.stripLabel}>Included in every plan</span>
-            {INCLUDED.map((i) => (
-              <span key={i} className={styles.stripItem}>
-                {i}
-              </span>
-            ))}
-          </div>
+          <button type="button" className={styles.more} onClick={() => setShowPlans((v) => !v)} aria-expanded={showPlans}>
+            {showPlans ? 'Hide plan options' : 'See 3-month and 12-month options'}
+          </button>
 
-          <div className={styles.what}>
-            <h2>An AI that answers, follows up and manages every lead you get.</h2>
-            <p>WhatsApp, website, Instagram and voice in one place, with a live dashboard for your team.</p>
-          </div>
+          {showPlans ? (
+            <div className={styles.plans} role="radiogroup" aria-label="Choose your plan">
+              {PLANS.map((p) => {
+                const on = p.term === term
+                return (
+                  <button
+                    key={p.term}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    className={`${styles.plan} ${on ? styles.planOn : ''}`}
+                    onClick={() => setTerm(p.term)}
+                  >
+                    <span className={styles.planTop}>
+                      <span className={styles.planName}>{p.name}</span>
+                      {p.save ? <span className={styles.save}>{p.save}</span> : null}
+                      <span className={`${styles.radio} ${on ? styles.radioOn : ''}`} aria-hidden />
+                    </span>
+                    <span className={styles.planPrice}>
+                      {rupees(TERMS[p.term].core_monthly_inr)}/month + GST
+                    </span>
+                    {p.note ? <span className={styles.billed}>{p.note}</span> : null}
+                  </button>
+                )
+              })}
+            </div>
+          ) : null}
         </section>
 
         <section className={styles.card} aria-label="Your details">
@@ -221,38 +217,23 @@ export default function TrialForm() {
           </div>
 
           <div className={styles.summary}>
-            <h3>Order summary</h3>
-            <div className={styles.row}>
-              <span>
-                Pay today
-                <small>A ₹5 check on your card or UPI, refunded automatically</small>
-              </span>
+            <div className={styles.payToday}>
+              <span>Pay today</span>
               <b>₹5</b>
+              <small>Card or UPI check, refunded automatically</small>
             </div>
             <div className={styles.row}>
               <span>Free trial</span>
               <b>{TRIAL_DAYS} days</b>
             </div>
-            <div className={`${styles.row} ${styles.total}`}>
-              <span>
-                From {dayEight()}
-                <small>
-                  {term === 'monthly' ? 'Every month' : `Every ${TERMS[term].months} months`}, includes 18% GST
-                </small>
-              </span>
-              <b>{rupees(q.grand_total)}</b>
-            </div>
-            {term !== 'monthly' ? (
-              <p className={styles.hint}>
-                That is {rupees(perMonth)} a month + GST. Amounts over ₹15,000 are paid by card, and your bank asks you
-                to approve each renewal.
-              </p>
-            ) : null}
+            <p className={styles.later}>
+              From {dayEight()}: {rupees(q.grand_total)} {term === 'monthly' ? 'a month' : `every ${TERMS[term].months} months`}, incl. GST. Cancel anytime before.
+            </p>
           </div>
 
           {error ? <p className={styles.error}>{error}</p> : null}
           <button type="button" className={styles.cta} onClick={start} disabled={busy}>
-            {busy ? 'Opening Razorpay…' : `Start ${TRIAL_DAYS}-day free trial`}
+            {busy ? 'Opening Razorpay…' : `Start ${TRIAL_DAYS}-day free trial · Pay ₹5`}
           </button>
           <p className={styles.trust}>Secured by Razorpay · GST invoice by email</p>
         </section>
