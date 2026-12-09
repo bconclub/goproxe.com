@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import styles from './trial.module.css'
 
 /**
  * The PROXe film background (Dialer film v15, Brain launch): violet-into-navy
@@ -49,12 +48,5 @@ export default function Aura() {
     raf = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(raf)
   }, [])
-  return (
-    <div className={styles.aura} aria-hidden>
-      <div className={styles.auraBase} />
-      <div ref={lights} className={styles.auraLights} />
-      <div className={styles.auraVig} />
-      <div className={styles.auraGrain} />
-    </div>
-  )
+  return <div ref={lights} className="lights" aria-hidden />
 }
