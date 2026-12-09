@@ -38,6 +38,8 @@ jobs:
             echo "== recent OOM kills"; (dmesg 2>/dev/null || sudo -n dmesg 2>/dev/null) | grep -i "killed process" | tail -5 || true
             if [ "${{ inputs.action }}" = "disk" ]; then
               # Read-only: where the disk went. Deletes nothing.
+              echo "== top level"; for d in /*; do [ -d "$d" ] && [ ! -L "$d" ] && timeout 45 du -sxh "$d" 2>/dev/null; done | sort -rh | head -12
+              echo "== big files written in the last day"; timeout 90 find / -xdev -type f -size +200M -mmin -1440 -printf '%s %TY-%Tm-%Td %p\n' 2>/dev/null | sort -rn | head -15
               echo "== /var"; timeout 120 sudo -n du -xh --max-depth=2 /var 2>/dev/null | sort -rh | head -15
               echo "== /home /root /tmp /opt"; timeout 90 sudo -n du -xh --max-depth=2 /home /root /tmp /opt 2>/dev/null | sort -rh | head -15
               echo "== releases"; du -sh /var/www/goproxe-releases/* 2>/dev/null
@@ -54,7 +56,7 @@ jobs:
               (apt-get clean || sudo -n apt-get clean) >/dev/null 2>&1 || true
               (journalctl --vacuum-time=7d || sudo -n journalctl --vacuum-time=7d) 2>&1 | tail -1 || true
               live=$(readlink -f /var/www/goproxe-current)
-              ls -1dt /var/www/goproxe-releases/*/ 2>/dev/null | sed "s#/$##" | grep -v "^$live$" | tail -n +2 | while read -r r; do echo "removing old release $r"; rm -rf "$r"; done
+              for r in $(ls -1dt /var/www/goproxe-releases/*/ 2>/dev/null); do r=${r%/}; [ "$r" = "$live" ] && continue; keep=$((keep+1)); [ $keep -le 1 ] && continue; echo "removing old release $r"; rm -rf "$r"; done
               echo "== after"; df -h / | tail -1
             fi
             if [ "${{ inputs.action }}" = "restart" ]; then
