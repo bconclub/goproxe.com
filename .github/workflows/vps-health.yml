@@ -40,7 +40,9 @@ jobs:
               # Read-only: where the disk went. Deletes nothing.
               echo "== top level"; for d in /*; do [ -d "$d" ] && [ ! -L "$d" ] && timeout 45 du -sxh "$d" 2>/dev/null; done | sort -rh | head -12
               echo "== big files written in the last day"; timeout 90 find / -xdev -type f -size +200M -mmin -1440 -printf '%s %TY-%Tm-%Td %p\n' 2>/dev/null | sort -rn | head -15
-              echo "== /var"; timeout 120 sudo -n du -xh --max-depth=2 /var 2>/dev/null | sort -rh | head -15
+              echo "== /var subfolders"; for d in /var/*; do [ -d "$d" ] && [ ! -L "$d" ] && timeout 100 du -sxh "$d" 2>/dev/null || echo "timeout-or-big $d"; done | sort -rh | head -14
+              echo "== /var/lib"; timeout 150 du -xh --max-depth=1 /var/lib 2>/dev/null | sort -rh | head -8
+              echo "== /var/www"; timeout 150 du -xh --max-depth=1 /var/www 2>/dev/null | sort -rh | head -10
               echo "== /home /root /tmp /opt"; timeout 90 sudo -n du -xh --max-depth=2 /home /root /tmp /opt 2>/dev/null | sort -rh | head -15
               echo "== releases"; du -sh /var/www/goproxe-releases/* 2>/dev/null
               echo "== pm2 logs"; du -sh ~/.pm2/logs 2>/dev/null; ls -lhS ~/.pm2/logs 2>/dev/null | head -8
