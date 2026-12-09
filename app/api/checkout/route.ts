@@ -81,7 +81,17 @@ interface CheckoutPayload {
   source?: string
   /** monthly (default) | quarterly | yearly. Non-monthly is Razorpay only. */
   term?: string
+  /**
+   * Free trial, Razorpay only (used by /trial). The buyer authorises now with
+   * Razorpay's small refundable check; the first charge lands TRIAL_DAYS later.
+   */
+  trial?: boolean
+  /** Billing address typed on /trial, kept in notes for the GST invoice. */
+  address?: string
 }
+
+/** Free-trial length for /trial checkouts. */
+const TRIAL_DAYS = 7
 
 /**
  * Shape check only: state code, PAN, entity digit, 'Z', checksum. NOT a claim
@@ -321,6 +331,11 @@ async function razorpayCheckout(body: CheckoutPayload) {
   const gstin = isPlausibleGstin(body.gstin) ? body.gstin!.trim().toUpperCase() : null
   const brandName = body.brandName?.trim() || null
   const source = body.source?.trim() || 'goproxe_pricing'
+  const trial = body.trial === true
+  const address = body.address?.trim().slice(0, 256) || null
+  // Trial: the first charge lands TRIAL_DAYS from now; authorising today costs nothing.
+  const firstChargeAt = trial ? Math.floor(Date.now() / 1000) + TRIAL_DAYS * 86400 : null
+  const firstChargeDay = firstChargeAt ? new Date(firstChargeAt * 1000).toISOString().slice(0, 10) : null
 
   const planName =
     q.billable_seats > 0
@@ -328,7 +343,10 @@ async function razorpayCheckout(body: CheckoutPayload) {
       : 'PROXe Core'
   const termName = term === 'monthly' ? planName : `${planName} (${term === 'yearly' ? 'yearly' : '3 months'})`
   const notes = cleanNotes({
-    ...(term === 'monthly' ? {} : { term, months: q.months }),
+    // Razorpay keeps at most 15 notes, and cleanNotes drops whatever comes after
+    // the 15th; on a trial `months` (implied by term) makes room for the trial keys.
+    ...(term === 'monthly' ? {} : trial ? { term } : { term, months: q.months }),
+    ...(trial ? { trial_until: firstChargeDay } : {}),
     market: 'inr',
     seats: q.seats,
     source,
@@ -341,6 +359,7 @@ async function razorpayCheckout(body: CheckoutPayload) {
     email,
     name,
     phone,
+    billing_address: address,
   })
 
   try {
@@ -361,6 +380,7 @@ async function razorpayCheckout(body: CheckoutPayload) {
       ...(term === 'monthly' ? {} : { totalCount: term === 'yearly' ? 10 : 40 }),
       notifyEmail: email,
       notifyPhone: phone,
+      ...(firstChargeAt ? { startAt: firstChargeAt } : {}),
     })
     if (!sub.short_url) {
       console.error('[api/checkout] razorpay subscription created without a short_url', sub.id)
