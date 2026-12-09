@@ -1,15 +1,18 @@
 .wrap {
   --bg: #14102e;
-  --surface: #211a44;
-  --surface-2: #2a2256;
-  --border: rgba(255, 255, 255, 0.12);
+  --surface: rgba(10, 6, 34, 0.78);
+  --surface-2: rgba(42, 26, 96, 0.82);
+  --border: rgba(255, 255, 255, 0.15);
   --muted: rgba(255, 255, 255, 0.7);
   --faint: rgba(255, 255, 255, 0.5);
-  --accent: #b99cff;
+  --accent: #c4b5fd;
   min-height: 100dvh;
   padding: 112px 24px 72px;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   color: #fff;
-  background: var(--bg);
+  background: #090522;
   font-family: 'Hubot Sans Variable', Inter, ui-sans-serif, system-ui, sans-serif;
 }
 
@@ -221,7 +224,7 @@
   font: inherit;
   font-size: 0.92rem;
   font-weight: 500;
-  background: #171235;
+  background: rgba(5, 3, 26, 0.55);
   border: 1px solid var(--border);
   border-radius: 10px;
 }
@@ -286,7 +289,7 @@
   margin-top: 6px;
   padding: 12px 14px;
   border-radius: 10px;
-  background: #171235;
+  background: rgba(5, 3, 26, 0.55);
   color: #fff;
   font-weight: 600;
 }
@@ -332,3 +335,11 @@
   .fields { grid-template-columns: 1fr; }
   .three { grid-template-columns: 1fr 1fr; }
 }
+
+/* PROXe film background (see Aura.tsx) */
+.aura { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.auraBase { position: absolute; inset: 0; background: linear-gradient(160deg, #10073a 0%, #090522 50%, #05031a 100%); }
+.auraLights { position: absolute; inset: 0; filter: blur(40px) saturate(115%); transform: scale(1.15); }
+.auraVig { position: absolute; inset: 0; background: radial-gradient(ellipse 70% 70% at 50% 50%, rgba(8, 8, 24, 0) 40%, rgba(8, 8, 24, 0.45) 100%); }
+.auraGrain { position: absolute; inset: 0; opacity: 0.07; mix-blend-mode: overlay; background-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22240%22%20height%3D%22240%22%3E%3Cfilter%20id%3D%22n%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%220.9%22%20numOctaves%3D%222%22%20stitchTiles%3D%22stitch%22%2F%3E%3CfeColorMatrix%20values%3D%220%200%200%200%201%20%200%200%200%200%201%20%200%200%200%200%201%20%200%200%200%200.55%200%22%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%22100%25%22%20height%3D%22100%25%22%20filter%3D%22url(%23n)%22%2F%3E%3C%2Fsvg%3E"); }
+.card, .plan, .strip { backdrop-filter: blur(6px); }

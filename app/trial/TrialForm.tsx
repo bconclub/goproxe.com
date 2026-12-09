@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react'
 import { PRICING, TERMS, formatMoney, isPlausibleGstin, termQuote, type BillingTerm } from '../lib/billing/pricing'
 import styles from './trial.module.css'
+import Aura from './Aura'
 
 const TRIAL_DAYS = 7
 
@@ -98,6 +99,7 @@ export default function TrialForm() {
 
   return (
     <main className={styles.wrap}>
+      <Aura />
       <div className={styles.grid}>
         <section className={styles.left}>
           <h1 className={styles.title}>Start your {TRIAL_DAYS}-day free trial</h1>
