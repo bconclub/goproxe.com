@@ -143,25 +143,132 @@ export default function TrialForm() {
       </header>
 
       <main>
-        <section className="hero" aria-labelledby="hero-heading">
-          <div className="container hero-inner">
-            <h1 id="hero-heading">
-              Start your {TRIAL_DAYS}-day
-              <span>free trial</span>
-            </h1>
-            <p className="hero-description">One AI that answers, follows up and manages every lead you get.</p>
-            <a href="#signup" className="button">Start your free trial</a>
-            <p className="trial-note">₹5 today, refunded. Cancel anytime.</p>
-            <figure className="laptop" aria-label="PROXe lead management dashboard">
-              <div className="laptop-bezel">
-                <span className="laptop-camera" aria-hidden="true" />
-                <div className="laptop-screen">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src="/home/Leads.webp" alt="PROXe dashboard showing the lead pipeline" width={1920} height={944} fetchPriority="high" />
+        <section className="section signup signup-top" id="signup" aria-labelledby="signup-heading">
+          <div className="container signup-grid">
+            <div className="signup-recap">
+              <h1 id="signup-heading">
+                Start your {TRIAL_DAYS}-day <span>free trial</span>
+              </h1>
+              <p>Get 1,000 managed leads, AI voice and dialer minutes, and every channel in one inbox. Free until {dayEight()}, cancel anytime before.</p>
+              <button type="button" className="more" onClick={() => setShowPlans((v) => !v)} aria-expanded={showPlans}>
+                {showPlans ? 'Hide plan options' : 'See 3-month and 12-month options'}
+              </button>
+              {showPlans ? (
+                <div className="plans" role="radiogroup" aria-label="Choose your plan">
+                  {PLANS.map((p) => (
+                    <button key={p.term} type="button" role="radio" aria-checked={p.term === term} className={`plan ${p.term === term ? 'on' : ''}`} onClick={() => setTerm(p.term)}>
+                      <span className="plan-top">
+                        {p.name}
+                        {p.save ? <span className="save">{p.save}</span> : null}
+                        <span className="radio" aria-hidden />
+                      </span>
+                      <small>{rupees(TERMS[p.term].core_monthly_inr)}/month + GST{p.note ? ` · ${p.note}` : ''}</small>
+                    </button>
+                  ))}
                 </div>
+              ) : null}
+              <div className="trust-row">
+                <span className="trust-item">
+                  <svg className="line-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-lock" /></svg>
+                  <span>Secured by <strong className="razorpay">Razorpay</strong></span>
+                </span>
+                <span className="trust-item">
+                  <svg className="line-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-invoice" /></svg>
+                  GST invoice by email
+                </span>
               </div>
-              <div className="laptop-base" aria-hidden="true" />
-            </figure>
+            </div>
+
+            <form className="form-card" aria-label="Start your PROXe free trial" onSubmit={(e) => { e.preventDefault(); start() }} noValidate>
+              <div className="form-fields">
+                <div className="field">
+                  <label htmlFor="full-name">Full name *</label>
+                  <input id="full-name" value={f.name} onChange={set('name')} autoComplete="name" placeholder="Enter your full name" maxLength={120} />
+                  {show('name')}
+                </div>
+                <div className="field">
+                  <label htmlFor="business-name">Business name *</label>
+                  <input id="business-name" value={f.business} onChange={set('business')} autoComplete="organization" placeholder="Enter your business name" maxLength={160} />
+                  {show('business')}
+                </div>
+                <div className="field-row">
+                  <div className="field">
+                    <label htmlFor="work-email">Work email *</label>
+                    <input id="work-email" type="email" value={f.email} onChange={set('email')} autoComplete="email" placeholder="you@company.com" maxLength={254} />
+                    {show('email')}
+                  </div>
+                  <div className="field">
+                    <label htmlFor="phone">Phone *</label>
+                    <div className="phone-field">
+                      <span className="phone-prefix" aria-hidden="true">+91</span>
+                      <input id="phone" type="tel" inputMode="numeric" value={f.phone} onChange={set('phone')} autoComplete="tel-national" placeholder="10-digit number" maxLength={10} />
+                    </div>
+                    {show('phone')}
+                  </div>
+                </div>
+                <div className="field">
+                  <label htmlFor="gstin">
+                    GSTIN <span className="optional">(optional, for a GST invoice)</span>
+                  </label>
+                  <input id="gstin" value={gstin} onChange={(e) => setGstin(e.target.value.toUpperCase())} placeholder="Enter your GSTIN" maxLength={15} spellCheck={false} />
+                  {show('gstin')}
+                </div>
+                {gstinTyped ? (
+                  <>
+                    <div className="field">
+                      <label htmlFor="street">Billing address *</label>
+                      <input id="street" value={f.street} onChange={set('street')} autoComplete="street-address" placeholder="Street, building, area" />
+                      {show('street')}
+                    </div>
+                    <div className="field-row">
+                      <div className="field">
+                        <label htmlFor="city">City *</label>
+                        <input id="city" value={f.city} onChange={set('city')} autoComplete="address-level2" placeholder="City" />
+                        {show('city')}
+                      </div>
+                      <div className="field">
+                        <label htmlFor="state">State *</label>
+                        <select id="state" value={f.state} onChange={set('state')} autoComplete="address-level1">
+                          <option value="">Select state</option>
+                          {STATES.map((s) => (
+                            <option key={s}>{s}</option>
+                          ))}
+                        </select>
+                        {show('state')}
+                      </div>
+                    </div>
+                    <div className="field">
+                      <label htmlFor="pin">PIN *</label>
+                      <input id="pin" value={f.pin} onChange={set('pin')} inputMode="numeric" maxLength={6} autoComplete="postal-code" placeholder="6-digit PIN" />
+                      {show('pin')}
+                    </div>
+                  </>
+                ) : null}
+              </div>
+
+              <div className="payment-summary">
+                <h3>
+                  Pay today <span>₹5</span>
+                </h3>
+                <p>
+                  From {dayEight()}: <strong>{rupees(q.grand_total)}{term === 'monthly' ? '/month' : ` every ${TERMS[term].months} months`}</strong> incl. GST
+                </p>
+                {error ? <p className="form-error">{error}</p> : null}
+                <button type="submit" className="button" disabled={busy}>
+                  {busy ? 'Opening Razorpay…' : `Start ${TRIAL_DAYS}-day free trial`}
+                </button>
+                <p className="refund-note">Refundable ₹5 check. Cancel before day 8 and you pay nothing.</p>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <section className="section film" aria-labelledby="film-heading">
+          <div className="container">
+            <h2 className="section-title" id="film-heading">See PROXe at work</h2>
+            <div className="film-frame">
+              <video src="/trial/proxe-launch.mp4" poster="/trial/proxe-launch-poster.jpg" controls playsInline preload="metadata" width={720} height={1280} />
+            </div>
           </div>
         </section>
 
@@ -277,125 +384,6 @@ export default function TrialForm() {
           </div>
         </section>
 
-        <section className="section signup" id="signup" aria-labelledby="signup-heading">
-          <div className="container signup-grid">
-            <div className="signup-recap">
-              <h2 id="signup-heading">
-                Try <span>PROXe</span> for {TRIAL_DAYS} days. See more leads turn into business.
-              </h2>
-              <p>Get 1,000 managed leads, AI voice and dialer minutes, and every channel in one inbox. Free until {dayEight()}, cancel anytime before.</p>
-              <button type="button" className="more" onClick={() => setShowPlans((v) => !v)} aria-expanded={showPlans}>
-                {showPlans ? 'Hide plan options' : 'See 3-month and 12-month options'}
-              </button>
-              {showPlans ? (
-                <div className="plans" role="radiogroup" aria-label="Choose your plan">
-                  {PLANS.map((p) => (
-                    <button key={p.term} type="button" role="radio" aria-checked={p.term === term} className={`plan ${p.term === term ? 'on' : ''}`} onClick={() => setTerm(p.term)}>
-                      <span className="plan-top">
-                        {p.name}
-                        {p.save ? <span className="save">{p.save}</span> : null}
-                        <span className="radio" aria-hidden />
-                      </span>
-                      <small>{rupees(TERMS[p.term].core_monthly_inr)}/month + GST{p.note ? ` · ${p.note}` : ''}</small>
-                    </button>
-                  ))}
-                </div>
-              ) : null}
-              <div className="trust-row">
-                <span className="trust-item">
-                  <svg className="line-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-lock" /></svg>
-                  <span>Secured by <strong className="razorpay">Razorpay</strong></span>
-                </span>
-                <span className="trust-item">
-                  <svg className="line-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-invoice" /></svg>
-                  GST invoice by email
-                </span>
-              </div>
-            </div>
-
-            <form className="form-card" aria-label="Start your PROXe free trial" onSubmit={(e) => { e.preventDefault(); start() }} noValidate>
-              <div className="form-fields">
-                <div className="field">
-                  <label htmlFor="full-name">Full name *</label>
-                  <input id="full-name" value={f.name} onChange={set('name')} autoComplete="name" placeholder="Enter your full name" maxLength={120} />
-                  {show('name')}
-                </div>
-                <div className="field">
-                  <label htmlFor="business-name">Business name *</label>
-                  <input id="business-name" value={f.business} onChange={set('business')} autoComplete="organization" placeholder="Enter your business name" maxLength={160} />
-                  {show('business')}
-                </div>
-                <div className="field-row">
-                  <div className="field">
-                    <label htmlFor="work-email">Work email *</label>
-                    <input id="work-email" type="email" value={f.email} onChange={set('email')} autoComplete="email" placeholder="you@company.com" maxLength={254} />
-                    {show('email')}
-                  </div>
-                  <div className="field">
-                    <label htmlFor="phone">Phone *</label>
-                    <div className="phone-field">
-                      <span className="phone-prefix" aria-hidden="true">+91</span>
-                      <input id="phone" type="tel" inputMode="numeric" value={f.phone} onChange={set('phone')} autoComplete="tel-national" placeholder="10-digit number" maxLength={10} />
-                    </div>
-                    {show('phone')}
-                  </div>
-                </div>
-                <div className="field">
-                  <label htmlFor="gstin">
-                    GSTIN <span className="optional">(optional, for a GST invoice)</span>
-                  </label>
-                  <input id="gstin" value={gstin} onChange={(e) => setGstin(e.target.value.toUpperCase())} placeholder="Enter your GSTIN" maxLength={15} spellCheck={false} />
-                  {show('gstin')}
-                </div>
-                {gstinTyped ? (
-                  <>
-                    <div className="field">
-                      <label htmlFor="street">Billing address *</label>
-                      <input id="street" value={f.street} onChange={set('street')} autoComplete="street-address" placeholder="Street, building, area" />
-                      {show('street')}
-                    </div>
-                    <div className="field-row">
-                      <div className="field">
-                        <label htmlFor="city">City *</label>
-                        <input id="city" value={f.city} onChange={set('city')} autoComplete="address-level2" placeholder="City" />
-                        {show('city')}
-                      </div>
-                      <div className="field">
-                        <label htmlFor="state">State *</label>
-                        <select id="state" value={f.state} onChange={set('state')} autoComplete="address-level1">
-                          <option value="">Select state</option>
-                          {STATES.map((s) => (
-                            <option key={s}>{s}</option>
-                          ))}
-                        </select>
-                        {show('state')}
-                      </div>
-                    </div>
-                    <div className="field">
-                      <label htmlFor="pin">PIN *</label>
-                      <input id="pin" value={f.pin} onChange={set('pin')} inputMode="numeric" maxLength={6} autoComplete="postal-code" placeholder="6-digit PIN" />
-                      {show('pin')}
-                    </div>
-                  </>
-                ) : null}
-              </div>
-
-              <div className="payment-summary">
-                <h3>
-                  Pay today <span>₹5</span>
-                </h3>
-                <p>
-                  From {dayEight()}: <strong>{rupees(q.grand_total)}{term === 'monthly' ? '/month' : ` every ${TERMS[term].months} months`}</strong> incl. GST
-                </p>
-                {error ? <p className="form-error">{error}</p> : null}
-                <button type="submit" className="button" disabled={busy}>
-                  {busy ? 'Opening Razorpay…' : `Start ${TRIAL_DAYS}-day free trial`}
-                </button>
-                <p className="refund-note">Refundable ₹5 check. Cancel before day 8 and you pay nothing.</p>
-              </div>
-            </form>
-          </div>
-        </section>
       </main>
 
       <footer className="site-footer">
