@@ -396,3 +396,24 @@
 .payToday b { font-size: 2rem; font-weight: 800; letter-spacing: -0.02em; color: #c8f45b; }
 .payToday small { grid-column: 1 / -1; margin-top: 2px; color: var(--faint); font-size: 0.75rem; }
 .later { margin: 10px 0 0; color: var(--faint); font-size: 0.72rem; line-height: 1.5; }
+
+/* Layout: desktop = heading + what-you-get on the left, form on the right.
+   Mobile = heading, then the form and the Start button, then what-you-get. */
+.grid { grid-template-areas: 'head' 'card' 'left'; }
+.head { grid-area: head; }
+.left { grid-area: left; }
+.card { grid-area: card; }
+.head .sub { margin-bottom: 0; }
+.left .get { margin-top: 0; }
+@media (min-width: 1000px) {
+  .grid { grid-template-areas: 'head card' 'left card'; grid-template-rows: auto 1fr; row-gap: 28px; }
+}
+@media (max-width: 999px) {
+  .wrap { padding-top: 88px; }
+  .grid { gap: 20px; }
+  .card { padding: 20px; }
+}
+@media (max-width: 560px) {
+  .labelRow { display: block; }
+  .labelRow em { display: block; margin-top: 2px; }
+}

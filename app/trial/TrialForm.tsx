@@ -102,11 +102,14 @@ export default function TrialForm() {
     <main className={styles.wrap}>
       <Aura />
       <div className={styles.grid}>
-        <section className={styles.left}>
+        <header className={styles.head}>
           <h1 className={styles.title}>Start your {TRIAL_DAYS}-day free trial</h1>
           <p className={styles.sub}>
             Free for {TRIAL_DAYS} days. Cancel anytime before {dayEight()}.
           </p>
+        </header>
+
+        <section className={styles.left}>
 
           <div className={styles.get}>
             <span className={styles.getLabel}>What you get</span>
