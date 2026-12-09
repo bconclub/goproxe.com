@@ -6,7 +6,7 @@ import styles from './trial.module.css'
 import Aura from './Aura'
 import { FaWhatsapp, FaInstagram } from 'react-icons/fa'
 import { SiMeta, SiGoogleads } from 'react-icons/si'
-import { Globe, PhoneCall, PhoneIncoming, Mail, Zap, CalendarCheck, Repeat, Headphones, LayoutDashboard, Brain, Smartphone } from 'lucide-react'
+import { Globe, PhoneCall, PhoneIncoming, Mail, Zap, CalendarCheck, Repeat, Headphones, LayoutDashboard, Smartphone } from 'lucide-react'
 
 const TRIAL_DAYS = 7
 
@@ -28,7 +28,7 @@ const USAGE: [string, string][] = [
   ['1,000', 'managed leads a month'],
   ['250', 'AI voice minutes'],
   ['250', 'dialer minutes'],
-  [`${PRICING.included_seats} + 1`, 'team seats + super admin'],
+  [`${PRICING.included_seats}`, 'team seats + 1 super admin'],
 ]
 /** Lettermark for channels with no icon in our icon sets (IndiaMART, JustDial). */
 function Mark({ text, bg }: { text: string; bg: string }) {
@@ -55,13 +55,12 @@ const CHANNELS: Channel[] = [
   { label: 'Email', icon: <Mail size={22} color="#c4b5fd" /> },
 ]
 const FEATURES = [
-  { Icon: Zap, text: 'Replies in seconds, 24/7, in your customer’s language' },
-  { Icon: CalendarCheck, text: 'Qualifies every lead and books visits and demos' },
-  { Icon: Repeat, text: 'Follows up on its own until the lead answers' },
-  { Icon: Headphones, text: 'Team dialer: every call recorded and summarised' },
-  { Icon: LayoutDashboard, text: 'Live dashboard: pipeline, lead score, next step' },
-  { Icon: Brain, text: 'One memory per customer across every channel' },
-  { Icon: Smartphone, text: 'PROXe app on your phone: everything on the go' },
+  { Icon: Zap, title: 'Replies in seconds', text: '24/7, in your customer’s own language.' },
+  { Icon: CalendarCheck, title: 'Qualifies and books', text: 'Asks the right questions, books visits and demos.' },
+  { Icon: Repeat, title: 'Automatic follow-ups', text: 'Keeps going until the lead answers.' },
+  { Icon: Headphones, title: 'Team dialer', text: 'Call from PROXe. Every call recorded and summarised.' },
+  { Icon: LayoutDashboard, title: 'Live dashboard', text: 'Pipeline, lead score and the next step, in one place.' },
+  { Icon: Smartphone, title: 'PROXe app', text: 'Leads, calls and chats on your phone, on the go.' },
 ]
 
 
@@ -145,64 +144,76 @@ export default function TrialForm() {
   return (
     <main className={styles.wrap}>
       <Aura />
-      <div className={styles.grid}>
-        <header className={styles.head}>
-          <h1 className={styles.title}>Start your {TRIAL_DAYS}-day free trial</h1>
-          <p className={styles.sub}>
-            Free for {TRIAL_DAYS} days. Cancel anytime before {dayEight()}.
-          </p>
-        </header>
 
-        <section className={styles.left}>
+      <section className={styles.hero}>
+        <h1 className={styles.heroTitle}>
+          Start your {TRIAL_DAYS}-day
+          <span>free trial</span>
+        </h1>
+        <p className={styles.heroSub}>One AI that answers, follows up and manages every lead you get.</p>
+        <a href="#start" className={styles.heroCta}>
+          Start your free trial
+        </a>
+        <p className={styles.heroSmall}>₹5 today, refunded. Cancel anytime.</p>
+        <div className={styles.shot}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/home/Leads.webp" alt="PROXe lead pipeline" width={1920} height={944} />
+        </div>
+      </section>
 
-          <div className={styles.get}>
-            <div className={styles.getHead}>
-              <span className={styles.getLabel}>What you get</span>
-              <span className={styles.getFree}>Free for {TRIAL_DAYS} days</span>
+      <section className={styles.block}>
+        <h2 className={styles.h2}>What you get</h2>
+        <div className={styles.stats}>
+          {USAGE.map(([n, l]) => (
+            <div key={l} className={styles.stat}>
+              <b>{n}</b>
+              <span>{l}</span>
             </div>
-            <h2 className={styles.getTitle}>PROXe Core</h2>
-            <p className={styles.getNote}>One AI that answers, follows up and manages every lead you get.</p>
+          ))}
+        </div>
+      </section>
 
-            <div className={styles.usage}>
-              {USAGE.map(([n, l]) => (
-                <div key={l} className={styles.usageItem}>
-                  <b>{n}</b>
-                  <span>{l}</span>
-                </div>
-              ))}
-            </div>
+      <section className={styles.block}>
+        <h2 className={styles.h2}>Every channel, one inbox</h2>
+        <ul className={styles.logos}>
+          {CHANNELS.map(({ icon, label }) => (
+            <li key={label}>
+              <span className={styles.logo}>{icon}</span>
+              <span>{label}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
 
-            <div className={styles.getSection}>
-              <span className={styles.getSub}>Every channel, one inbox</span>
-              <div className={styles.channels}>
-                {CHANNELS.map(({ icon, label }) => (
-                  <span key={label} className={styles.channel}>
-                    {icon}
-                    <span>{label}</span>
-                  </span>
-                ))}
+      <section className={styles.block}>
+        <h2 className={styles.h2}>Built in</h2>
+        <div className={styles.features}>
+          {FEATURES.map(({ Icon, title, text }) => (
+            <div key={title} className={styles.feature}>
+              <Icon size={26} strokeWidth={1.6} aria-hidden />
+              <div>
+                <h3>{title}</h3>
+                <p>{text}</p>
               </div>
             </div>
+          ))}
+        </div>
+      </section>
 
-            <div className={styles.getSection}>
-              <span className={styles.getSub}>Built in</span>
-              <ul className={styles.feats}>
-                {FEATURES.map(({ Icon, text }) => (
-                  <li key={text}>
-                    <span className={styles.featIcon}>
-                      <Icon size={16} aria-hidden />
-                    </span>
-                    <span>{text}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-
+      <section id="start" className={styles.start}>
+        <div className={styles.recap}>
+          <h2>
+            Try PROXe for {TRIAL_DAYS} days.
+            <br />
+            See more leads turn into business.
+          </h2>
+          <p>
+            1,000 managed leads, AI voice and dialer minutes, and every channel in one inbox. Free until{' '}
+            {dayEight()}, cancel anytime before.
+          </p>
           <button type="button" className={styles.more} onClick={() => setShowPlans((v) => !v)} aria-expanded={showPlans}>
             {showPlans ? 'Hide plan options' : 'See 3-month and 12-month options'}
           </button>
-
           {showPlans ? (
             <div className={styles.plans} role="radiogroup" aria-label="Choose your plan">
               {PLANS.map((p) => {
@@ -221,16 +232,14 @@ export default function TrialForm() {
                       {p.save ? <span className={styles.save}>{p.save}</span> : null}
                       <span className={`${styles.radio} ${on ? styles.radioOn : ''}`} aria-hidden />
                     </span>
-                    <span className={styles.planPrice}>
-                      {rupees(TERMS[p.term].core_monthly_inr)}/month + GST
-                    </span>
+                    <span className={styles.planPrice}>{rupees(TERMS[p.term].core_monthly_inr)}/month + GST</span>
                     {p.note ? <span className={styles.billed}>{p.note}</span> : null}
                   </button>
                 )
               })}
             </div>
           ) : null}
-        </section>
+        </div>
 
         <section className={styles.card} aria-label="Your details">
           <h2 className={styles.cardTitle}>Your details</h2>
@@ -319,7 +328,7 @@ export default function TrialForm() {
           </button>
           <p className={styles.trust}>Secured by Razorpay · GST invoice by email</p>
         </section>
-      </div>
+      </section>
     </main>
   )
 }
