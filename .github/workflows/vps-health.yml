@@ -24,7 +24,7 @@ jobs:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
-          command_timeout: 5m
+          command_timeout: 12m
           script: |
             echo "== uptime / load"; uptime
             echo "== memory"; free -m
@@ -38,14 +38,13 @@ jobs:
             echo "== recent OOM kills"; (dmesg 2>/dev/null || sudo -n dmesg 2>/dev/null) | grep -i "killed process" | tail -5 || true
             if [ "${{ inputs.action }}" = "disk" ]; then
               # Read-only: where the disk went. Deletes nothing.
-              echo "== biggest top-level dirs"; sudo -n du -xh --max-depth=1 / 2>/dev/null | sort -rh | head -15
-              echo "== /var"; sudo -n du -xh --max-depth=2 /var 2>/dev/null | sort -rh | head -15
-              echo "== /home and /root"; sudo -n du -xh --max-depth=2 /home /root 2>/dev/null | sort -rh | head -15
+              echo "== /var"; timeout 120 sudo -n du -xh --max-depth=2 /var 2>/dev/null | sort -rh | head -15
+              echo "== /home /root /tmp /opt"; timeout 90 sudo -n du -xh --max-depth=2 /home /root /tmp /opt 2>/dev/null | sort -rh | head -15
               echo "== releases"; du -sh /var/www/goproxe-releases/* 2>/dev/null
               echo "== pm2 logs"; du -sh ~/.pm2/logs 2>/dev/null; ls -lhS ~/.pm2/logs 2>/dev/null | head -8
               echo "== journal"; journalctl --disk-usage 2>/dev/null
               echo "== docker"; docker system df 2>/dev/null || echo "no docker"
-              echo "== biggest files"; sudo -n find / -xdev -type f -size +500M -printf '%s %p\n' 2>/dev/null | sort -rn | head -15 | awk '{printf "%.1fG %s\n",$1/1073741824,$2}'
+              echo "== biggest files"; timeout 120 sudo -n find / -xdev -type f -size +500M -printf '%s %p\n' 2>/dev/null | sort -rn | head -15 | awk '{printf "%.1fG %s\n",$1/1073741824,$2}'
             fi
             if [ "${{ inputs.action }}" = "restart" ]; then
               echo "== RESTART"
