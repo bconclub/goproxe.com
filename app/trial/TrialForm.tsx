@@ -15,9 +15,10 @@ const STATES = [
   'Dadra and Nagar Haveli and Daman and Diu', 'Delhi', 'Jammu and Kashmir', 'Ladakh', 'Lakshadweep', 'Puducherry',
 ]
 
-const PLANS: { term: BillingTerm; name: string; save?: string; note?: string }[] = [
-  { term: 'monthly', name: 'Monthly' },
-  { term: 'quarterly', name: '3 months', save: 'Save 10%', note: 'Billed every 3 months' },
+// 3 months is the one we recommend, but Monthly stays the default choice (Z, 10 Dec 2026).
+const PLANS: { term: BillingTerm; name: string; save?: string; note: string; recommended?: boolean }[] = [
+  { term: 'monthly', name: 'Monthly', note: 'Billed monthly' },
+  { term: 'quarterly', name: '3 months', save: 'Save 10%', note: 'Billed every 3 months', recommended: true },
   { term: 'yearly', name: '12 months', save: 'Save 20%', note: 'Billed yearly' },
 ]
 
@@ -156,13 +157,20 @@ export default function TrialForm() {
               {showPlans ? (
                 <div className="plans" role="radiogroup" aria-label="Choose your plan">
                   {PLANS.map((p) => (
-                    <button key={p.term} type="button" role="radio" aria-checked={p.term === term} className={`plan ${p.term === term ? 'on' : ''}`} onClick={() => setTerm(p.term)}>
-                      <span className="plan-top">
-                        {p.name}
-                        {p.save ? <span className="save">{p.save}</span> : null}
-                        <span className="radio" aria-hidden />
+                    <button key={p.term} type="button" role="radio" aria-checked={p.term === term} className={`plan${p.term === term ? ' on' : ''}${p.recommended ? ' rec' : ''}`} onClick={() => setTerm(p.term)}>
+                      {p.recommended ? <span className="rec-tag">Recommended</span> : null}
+                      <span className="radio" aria-hidden />
+                      <span className="plan-main">
+                        <span className="plan-name">
+                          {p.name}
+                          {p.save ? <span className="save">{p.save}</span> : null}
+                        </span>
+                        <small>{p.note}</small>
                       </span>
-                      <small>{rupees(TERMS[p.term].core_monthly_inr)}/month + GST{p.note ? ` · ${p.note}` : ''}</small>
+                      <span className="plan-price">
+                        <strong>{rupees(TERMS[p.term].core_monthly_inr)}</strong>
+                        <small>/month + GST</small>
+                      </span>
                     </button>
                   ))}
                 </div>
