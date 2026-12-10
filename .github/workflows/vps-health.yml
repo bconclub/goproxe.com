@@ -12,7 +12,7 @@ on:
         required: true
         default: check
         type: choice
-        options: [check, restart, disk, clean, clean-all-releases]
+        options: [check, restart, disk, disk-deep, clean, clean-all-releases]
 
 jobs:
   health:
@@ -51,6 +51,16 @@ jobs:
               echo "== journal"; journalctl --disk-usage 2>/dev/null
               echo "== docker"; docker system df 2>/dev/null || echo "no docker"
               echo "== biggest files"; timeout 120 sudo -n find / -xdev -type f -size +500M -printf '%s %p\n' 2>/dev/null | sort -rn | head -15 | awk '{printf "%.1fG %s\n",$1/1073741824,$2}'
+            fi
+            if [ "${{ inputs.action }}" = "disk-deep" ]; then
+              # Read-only, slower: the folders the quick "disk" scan timed out on.
+              echo "== /var/lib children (no timeout)"; sudo -n du -xsh /var/lib/* 2>/dev/null | sort -rh | head -12
+              echo "== /var/lib depth 3"; sudo -n du -xh --max-depth=3 /var/lib 2>/dev/null | sort -rh | head -20
+              echo "== /root depth 2"; sudo -n du -xh --max-depth=2 /root 2>/dev/null | sort -rh | head -20
+              echo "== written in the last 30 min, by folder"; sudo -n find / -xdev -type f -mmin -30 -printf '%s %h\n' 2>/dev/null | awk '{s[$2]+=$1} END {for (d in s) printf "%.0fM %s\n", s[d]/1048576, d}' | sort -rn | head -15
+              echo "== deleted but still open, by size"; sudo -n lsof -nP +L1 2>/dev/null | awk 'NR>1{print $7, $1, $2, $NF}' | sort -rn | head -10
+              echo "== deploy poll log"; tail -n 25 /var/log/goproxe-deploy-poll.log 2>/dev/null
+              df -h / | tail -1
             fi
             if [ "${{ inputs.action }}" = "clean-all-releases" ]; then
               live=$(readlink -f /var/www/goproxe-current)
