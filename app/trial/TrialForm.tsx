@@ -131,7 +131,7 @@ export default function TrialForm() {
         <div className="container header-inner">
           <div className="brand-group">
             <a href="/" className="wordmark" aria-label="PROXe home">
-              PRO<span>X</span>e
+              <img src="/proxe/brand/proxe-logo-white.webp" alt="PROXe" width={711} height={152} />
             </a>
             <span className="brand-description">AI for Lead Management</span>
           </div>
@@ -397,7 +397,7 @@ export default function TrialForm() {
       <footer className="site-footer">
         <div className="container footer-inner">
           <a href="/" className="wordmark" aria-label="PROXe home">
-            PRO<span>X</span>e
+            <img src="/proxe/brand/proxe-logo-white.webp" alt="PROXe" width={711} height={152} />
           </a>
           <p>© 2026 PROXe. All rights reserved.</p>
           <div>

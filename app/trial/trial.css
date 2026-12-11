@@ -804,3 +804,7 @@
     .tp .signup.signup-top { order: 0; }
     .tp .film { order: 1; }
 }
+
+/* Real PROXe logo in place of the typed wordmark (Z, 11 Dec 2026). */
+.tp .wordmark img { display: block; height: 26px; width: auto; }
+.tp .footer-inner .wordmark img { height: 22px; }
