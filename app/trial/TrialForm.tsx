@@ -256,7 +256,7 @@ export default function TrialForm() {
 
               <div className="payment-summary">
                 <h3>
-                  Pay today <span>₹5</span>
+                  Pay today <span>₹0</span>
                 </h3>
                 <p>
                   From {dayEight()}: <strong>{rupees(q.grand_total)}{term === 'monthly' ? '/month' : ` every ${TERMS[term].months} months`}</strong> incl. GST
@@ -265,7 +265,7 @@ export default function TrialForm() {
                 <button type="submit" className="button" disabled={busy}>
                   {busy ? 'Opening Razorpay…' : `Start ${TRIAL_DAYS}-day free trial`}
                 </button>
-                <p className="refund-note">Refundable ₹5 check. Cancel before day 8 and you pay nothing.</p>
+                <p className="refund-note">We take a ₹5 check and refund it in full. Cancel before day 8 and you pay nothing.</p>
               </div>
             </form>
           </div>
