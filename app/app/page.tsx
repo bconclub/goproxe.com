@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 const APK = 'https://github.com/bconclub/proxe-app/releases/latest/download/PROXe.apk'
 
 const STEPS = [
-  { t: 'Download', d: 'Tap the button below on your Android phone. The file is about 27 MB.' },
+  { t: 'Download', d: 'Tap Download for Android on your phone. The file is about 27 MB.' },
   { t: 'Install', d: 'Open the downloaded file. If Android asks, allow installs from this source, then tap Install.' },
   { t: 'Sign in', d: 'Open PROXe, type your work email. Your company appears; enter your password.' },
   { t: 'Allow access', d: 'Allow notifications, and call recordings if your team saves phone calls in PROXe.' },
