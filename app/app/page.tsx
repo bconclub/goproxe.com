@@ -5,10 +5,10 @@ import './app.css'
 
 /**
  * /app - download the PROXe Android app (Z, 11 and 16 Dec 2026).
- * A plain download page: headline, button, version, one phone. Z's copy:
- * "Never miss a lead on the go." The screen is a real capture of the PROXe
- * dashboard at phone width (the app is the dashboard in a TWA), with every lead
- * name, phone number and staff name swapped for sample ones before capture.
+ * A plain download page: headline, button, version, then the phones. Z's copy:
+ * "Never miss a lead on the go." The screens are the real Android app (PROXe/mobile,
+ * whose web copy is served at proxe.goproxe.com/app) rendered at phone size with
+ * made-up sample leads, so no customer data is shown. NOT the web dashboard.
  * The button and the version line both follow the latest GitHub release of
  * bconclub/proxe-app, so a new build shows here with no site change.
  */
@@ -62,7 +62,7 @@ function Phone({ src, alt, side }: { src: string; alt: string; side?: 'left' | '
           <span className="ap-cam" />
           <span className="ap-sys"><i className="ap-sig" /><i className="ap-bat" /></span>
         </div>
-        <img src={src} alt={alt} width={585} height={1231} loading={side ? 'lazy' : 'eager'} />
+        <img src={src} alt={alt} width={780} height={1688} loading={side ? 'lazy' : 'eager'} />
       </div>
     </div>
   )
