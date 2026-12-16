@@ -57,7 +57,11 @@ function Phone({ src, alt, side }: { src: string; alt: string; side?: 'left' | '
       <span className="ap-btn ap-btn-power" />
       <span className="ap-btn ap-btn-vol" />
       <div className="ap-glass">
-        <span className="ap-cam" />
+        <div className="ap-statusbar">
+          <span>9:41</span>
+          <span className="ap-cam" />
+          <span className="ap-sys"><i className="ap-sig" /><i className="ap-bat" /></span>
+        </div>
         <img src={src} alt={alt} width={585} height={1231} loading={side ? 'lazy' : 'eager'} />
       </div>
     </div>
@@ -98,9 +102,9 @@ export default async function AppPage() {
         </section>
 
         <section className="ap-stage" aria-label="The PROXe app">
-          <Phone src="/app/screen-leads.webp" alt="" side="left" />
-          <Phone src="/app/screen-inbox.webp" alt="The PROXe app inbox" />
-          <Phone src="/app/screen-home.webp" alt="" side="right" />
+          <Phone src="/app/screen-inbox.webp" alt="" side="left" />
+          <Phone src="/app/screen-home.webp" alt="The PROXe app overview" />
+          <Phone src="/app/screen-leads.webp" alt="" side="right" />
         </section>
 
         <section className="ap-how" aria-label="How to install">
