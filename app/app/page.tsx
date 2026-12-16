@@ -58,7 +58,7 @@ function Phone({ src, alt, side }: { src: string; alt: string; side?: 'left' | '
       <span className="ap-btn ap-btn-vol" />
       <div className="ap-glass">
         <span className="ap-cam" />
-        <img src={src} alt={alt} width={580} height={1160} loading={side ? 'lazy' : 'eager'} />
+        <img src={src} alt={alt} width={585} height={1231} loading={side ? 'lazy' : 'eager'} />
       </div>
     </div>
   )
