@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import TrialForm from './TrialForm'
 
 /**
- * /trial - the 7-day free trial page (Z, 9 Dec 2026).
+ * /onboarding (was /trial until 16 Dec 2026) - the 7-day free trial page (Z, 9 Dec 2026).
  *
  * The buyer picks a term (monthly, 3 months, 12 months), types their business
  * and billing details (GSTIN optional) and authorises the Razorpay mandate.

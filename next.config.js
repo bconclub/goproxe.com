@@ -78,9 +78,10 @@ const nextConfig = {
       { source: '/w/:tag/p', destination: '/what-is-proxe?for=:tag&utm_source=whatsapp&utm_medium=reactivate&utm_content=ping', permanent: false },
       { source: '/w/:tag/c', destination: '/what-is-proxe?for=:tag&utm_source=whatsapp&utm_medium=reactivate&utm_content=closing', permanent: false },
       { source: '/w/:tag', destination: '/what-is-proxe?for=:tag', permanent: false },
-      // The real onboarding (website in, everything pulled) lives on the PROXe app.
-      // Not permanent: browsers cache 308s for good, and this target may move.
-      { source: '/onboarding', destination: 'https://proxe.goproxe.com/onboarding', permanent: false },
+      // /onboarding is the sign-up page we send people (was /trial until 16 Dec 2026, Z).
+      // Old /trial links keep working. The in-app setup flow is linked directly as
+      // proxe.goproxe.com/onboarding wherever the site needs it.
+      { source: '/trial', destination: '/onboarding', permanent: false },
       { source: '/dashboard', destination: '/dashboard-tour', permanent: false },
       {
         source: '/industries/ecommerce',

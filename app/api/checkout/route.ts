@@ -82,11 +82,11 @@ interface CheckoutPayload {
   /** monthly (default) | quarterly | yearly. Non-monthly is Razorpay only. */
   term?: string
   /**
-   * Free trial, Razorpay only (used by /trial). The buyer authorises now with
+   * Free trial, Razorpay only (used by /onboarding). The buyer authorises now with
    * Razorpay's small refundable check; the first charge lands TRIAL_DAYS later.
    */
   trial?: boolean
-  /** Billing address typed on /trial, kept in notes for the GST invoice. */
+  /** Billing address typed on /onboarding, kept in notes for the GST invoice. */
   address?: string
   /**
    * ISO time of the first charge, for a client who has already paid up to that
@@ -96,7 +96,7 @@ interface CheckoutPayload {
   startAt?: string
 }
 
-/** Free-trial length for /trial checkouts. */
+/** Free-trial length for /onboarding checkouts. */
 const TRIAL_DAYS = 7
 
 /** startAt as Unix seconds when it is a sane future date; null if not given; 'bad' if unusable. */

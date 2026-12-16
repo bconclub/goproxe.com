@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
-import Aura from '../trial/Aura'
-import '../trial/trial.css'
+import Aura from '../onboarding/Aura'
+import '../onboarding/trial.css'
 import './app.css'
 
 /**
