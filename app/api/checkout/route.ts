@@ -88,10 +88,24 @@ interface CheckoutPayload {
   trial?: boolean
   /** Billing address typed on /trial, kept in notes for the GST invoice. */
   address?: string
+  /**
+   * ISO time of the first charge, for a client who has already paid up to that
+   * day (dashboard Billing, config.billingStartsOn). Razorpay only; must be
+   * 5 minutes to 100 days ahead or the request is refused, never dropped.
+   */
+  startAt?: string
 }
 
 /** Free-trial length for /trial checkouts. */
 const TRIAL_DAYS = 7
+
+/** startAt as Unix seconds when it is a sane future date; null if not given; 'bad' if unusable. */
+function parseStartAt(v: unknown, now = Date.now()): number | null | 'bad' {
+  if (v === undefined || v === null || v === '') return null
+  const t = Date.parse(String(v))
+  if (!Number.isFinite(t) || t < now + 5 * 60_000 || t > now + 100 * 24 * 3600_000) return 'bad'
+  return Math.floor(t / 1000)
+}
 
 /**
  * Shape check only: state code, PAN, entity digit, 'Z', checksum. NOT a claim
@@ -117,6 +131,9 @@ export async function POST(request: Request) {
     return razorpayCheckout(body)
   }
   // 3-month and yearly terms exist only on Razorpay (INR).
+  if (body.startAt) {
+    return NextResponse.json({ ok: false, reason: 'start_date_not_offered' }, { status: 400 })
+  }
   if (parseTerm(body.term) !== 'monthly') {
     return NextResponse.json({ ok: false, reason: 'term_not_offered' }, { status: 400 })
   }
@@ -324,6 +341,8 @@ async function razorpayCheckout(body: CheckoutPayload) {
   const requestedSeats = Number.isFinite(body.seats) ? Math.floor(Number(body.seats)) : INCLUDED_SEATS
   const term = parseTerm(body.term)
   const q = termQuote({ seats: requestedSeats, term, tax_mode: 'gst' })
+  const startAt = parseStartAt(body.startAt)
+  if (startAt === 'bad' || (startAt && body.trial === true)) return NextResponse.json({ ok: false, reason: 'bad_start_date' }, { status: 400 })
 
   const email = body.email?.trim() || null
   const name = body.name?.trim() || null
@@ -347,6 +366,7 @@ async function razorpayCheckout(body: CheckoutPayload) {
     // the 15th; on a trial `months` (implied by term) makes room for the trial keys.
     ...(term === 'monthly' ? {} : trial ? { term } : { term, months: q.months }),
     ...(trial ? { trial_until: firstChargeDay } : {}),
+    ...(startAt ? { first_charge: new Date(startAt * 1000).toISOString().slice(0, 10) } : {}),
     market: 'inr',
     seats: q.seats,
     source,
@@ -378,6 +398,7 @@ async function razorpayCheckout(body: CheckoutPayload) {
       notes,
       // Ten years of cycles whatever the term (120 monthly, 40 quarterly, 10 yearly).
       ...(term === 'monthly' ? {} : { totalCount: term === 'yearly' ? 10 : 40 }),
+      ...(startAt ? { startAt } : {}),
       notifyEmail: email,
       notifyPhone: phone,
       ...(firstChargeAt ? { startAt: firstChargeAt } : {}),
@@ -402,6 +423,8 @@ async function razorpayCheckout(body: CheckoutPayload) {
       sessionId: sub.id,
       provider: 'razorpay',
       subscriptionId: sub.id,
+      // Echoed so the dashboard can confirm nothing is charged before this.
+      startAt: startAt ? new Date(startAt * 1000).toISOString() : null,
     })
   } catch (err) {
     const e = err as { status?: number; code?: string | null; message?: string }
