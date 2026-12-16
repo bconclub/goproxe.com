@@ -4,12 +4,13 @@ import '../onboarding/trial.css'
 import './app.css'
 
 /**
- * /app - download the PROXe Android app (Z, 11 Dec 2026).
- * Z's copy: "Never miss a lead on the go." Screens are real captures of the
- * PROXe dashboard at phone width (the app is the dashboard in a TWA), with
- * every lead name, phone number and staff name swapped for sample ones before
- * capture. Keep it short: headline, download, three screens, four steps.
- * The button points at the latest GitHub release of bconclub/proxe-app.
+ * /app - download the PROXe Android app (Z, 11 and 16 Dec 2026).
+ * A plain download page: headline, button, version, one phone. Z's copy:
+ * "Never miss a lead on the go." The screen is a real capture of the PROXe
+ * dashboard at phone width (the app is the dashboard in a TWA), with every lead
+ * name, phone number and staff name swapped for sample ones before capture.
+ * The button and the version line both follow the latest GitHub release of
+ * bconclub/proxe-app, so a new build shows here with no site change.
  */
 export const metadata: Metadata = {
   title: 'Get the PROXe app for Android | PROXe',
@@ -20,12 +21,6 @@ export const metadata: Metadata = {
 const APK = 'https://github.com/bconclub/proxe-app/releases/latest/download/PROXe.apk'
 const WHATSAPP = 'https://wa.me/918123808817'
 
-const SCREENS = [
-  { src: '/app/screen-inbox.webp', label: 'Inbox', w: 580, h: 1167 },
-  { src: '/app/screen-leads.webp', label: 'Leads', w: 579, h: 1116 },
-  { src: '/app/screen-home.webp', label: 'Overview', w: 579, h: 1116 },
-]
-
 const STEPS = [
   'Tap Download on your phone.',
   'If Android asks, allow the install.',
@@ -33,7 +28,44 @@ const STEPS = [
   'Allow notifications.',
 ]
 
-export default function AppPage() {
+type Release = { version: string; date: string; mb: number | null }
+
+/** Latest app release, re-read hourly. Null when GitHub can't be reached. */
+async function latestRelease(): Promise<Release | null> {
+  try {
+    const r = await fetch('https://api.github.com/repos/bconclub/proxe-app/releases/latest', {
+      headers: { Accept: 'application/vnd.github+json' },
+      next: { revalidate: 3600 },
+    })
+    if (!r.ok) return null
+    const j = await r.json()
+    const version = String(j.tag_name || '').replace(/^v/, '')
+    if (!version) return null
+    const apk = (j.assets || []).find((a: { name: string }) => a.name === 'PROXe.apk')
+    const date = new Date(j.published_at).toLocaleDateString('en-IN', {
+      day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata',
+    })
+    return { version, date, mb: apk?.size ? Math.round(apk.size / 1048576) : null }
+  } catch {
+    return null
+  }
+}
+
+function Phone({ src, alt, side }: { src: string; alt: string; side?: 'left' | 'right' }) {
+  return (
+    <div className={`ap-phone${side ? ` ap-phone-${side}` : ''}`} aria-hidden={side ? true : undefined}>
+      <span className="ap-btn ap-btn-power" />
+      <span className="ap-btn ap-btn-vol" />
+      <div className="ap-glass">
+        <span className="ap-cam" />
+        <img src={src} alt={alt} width={580} height={1160} loading={side ? 'lazy' : 'eager'} />
+      </div>
+    </div>
+  )
+}
+
+export default async function AppPage() {
+  const rel = await latestRelease()
   return (
     <div className="tp ap-page">
       <Aura />
@@ -50,7 +82,7 @@ export default function AppPage() {
 
       <main className="ap-container">
         <section className="ap-hero" aria-labelledby="ap-title">
-          <img className="ap-icon" src="/proxe/icon-192.png" alt="" width={72} height={72} />
+          <img className="ap-icon" src="/proxe/icon-192.png" alt="" width={64} height={64} />
           <h1 id="ap-title">
             Never miss a lead <span>on the go.</span>
           </h1>
@@ -60,23 +92,19 @@ export default function AppPage() {
             </svg>
             Download for Android
           </a>
-          <p className="ap-small">Android 8+ · About 27 MB</p>
+          <p className="ap-small">
+            {rel ? `Version ${rel.version} · Updated ${rel.date} · ` : ''}Android 8+{rel?.mb ? ` · ${rel.mb} MB` : ''}
+          </p>
         </section>
 
-        <section className="ap-screens" aria-label="The PROXe app">
-          {SCREENS.map((s) => (
-            <figure key={s.src} className="ap-shot">
-              <div className="ap-frame">
-                <img src={s.src} alt={`PROXe app, ${s.label} screen`} width={s.w} height={s.h} loading="lazy" />
-              </div>
-              <figcaption>{s.label}</figcaption>
-            </figure>
-          ))}
+        <section className="ap-stage" aria-label="The PROXe app">
+          <Phone src="/app/screen-leads.webp" alt="" side="left" />
+          <Phone src="/app/screen-inbox.webp" alt="The PROXe app inbox" />
+          <Phone src="/app/screen-home.webp" alt="" side="right" />
         </section>
 
-        <section className="ap-install" aria-labelledby="ap-install-title">
-          <h2 id="ap-install-title">Install</h2>
-          <ol>
+        <section className="ap-how" aria-label="How to install">
+          <ol className="ap-steps">
             {STEPS.map((s) => (
               <li key={s}>{s}</li>
             ))}
