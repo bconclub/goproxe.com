@@ -53,13 +53,19 @@ jobs:
               echo "== biggest files"; timeout 120 sudo -n find / -xdev -type f -size +500M -printf '%s %p\n' 2>/dev/null | sort -rn | head -15 | awk '{printf "%.1fG %s\n",$1/1073741824,$2}'
             fi
             if [ "${{ inputs.action }}" = "disk-deep" ]; then
-              # Read-only, slower: the folders the quick "disk" scan timed out on.
-              echo "== /var/lib children (no timeout)"; sudo -n du -xsh /var/lib/* 2>/dev/null | sort -rh | head -12
-              echo "== /var/lib depth 3"; sudo -n du -xh --max-depth=3 /var/lib 2>/dev/null | sort -rh | head -20
-              echo "== /root depth 2"; sudo -n du -xh --max-depth=2 /root 2>/dev/null | sort -rh | head -20
-              echo "== written in the last 30 min, by folder"; sudo -n find / -xdev -type f -mmin -30 -printf '%s %h\n' 2>/dev/null | awk '{s[$2]+=$1} END {for (d in s) printf "%.0fM %s\n", s[d]/1048576, d}' | sort -rn | head -15
-              echo "== deleted but still open, by size"; sudo -n lsof -nP +L1 2>/dev/null | awk 'NR>1{print $7, $1, $2, $NF}' | sort -rn | head -10
-              echo "== deploy poll log"; tail -n 25 /var/log/goproxe-deploy-poll.log 2>/dev/null
+              # Read-only. Cheap answers first; the slow full count runs in the background
+              # and is read back on the next run from /var/tmp/du-varlib.txt.
+              df -h / | tail -1
+              echo "== previous background count (if any)"; ls -l /var/tmp/du-varlib.txt 2>/dev/null; cat /var/tmp/du-varlib.txt 2>/dev/null | head -40
+              echo "== /var/lib entries"; sudo -n ls -la /var/lib | awk '{print $6,$7,$8,$9}' | tail -n +4 | tr '\n' ';' ; echo
+              echo "== proxe-support top level"; sudo -n ls -la /var/lib/proxe-support 2>/dev/null | head -30
+              for d in $(sudo -n ls -1 /var/lib/proxe-support 2>/dev/null); do n=$(sudo -n ls -1 /var/lib/proxe-support/$d 2>/dev/null | wc -l); echo "count $d: $n entries"; done
+              echo "== newest and oldest in each proxe-support folder"; for d in $(sudo -n ls -1 /var/lib/proxe-support 2>/dev/null); do echo "-- $d"; sudo -n ls -lt --time-style=+%F /var/lib/proxe-support/$d 2>/dev/null | awk 'NR>1{print $6,$7}' | sed -n '1,3p;$p'; done
+              echo "== size of 3 sample entries per folder"; for d in $(sudo -n ls -1 /var/lib/proxe-support 2>/dev/null); do for e in $(sudo -n ls -1t /var/lib/proxe-support/$d 2>/dev/null | head -3); do timeout 60 sudo -n du -xsh /var/lib/proxe-support/$d/$e 2>/dev/null; done; done
+              echo "== written in the last 20 min, by folder (top 15)"; timeout 200 sudo -n find /var /root /opt /tmp /home -xdev -type f -mmin -20 -printf '%s %h\n' 2>/dev/null | awk '{s[$2]+=$1} END {for (d in s) printf "%.0fM %s\n", s[d]/1048576, d}' | sort -rn | head -15
+              echo "== deleted but still open, by size"; sudo -n lsof -nP +L1 2>/dev/null | awk 'NR>1{print $7, $1, $2, $NF}' | sort -rn | head -8
+              echo "== deploy poll log"; tail -n 12 /var/log/goproxe-deploy-poll.log 2>/dev/null
+              if ! pgrep -f "du -xh --max-depth=2 /var/lib" >/dev/null; then (nohup sh -c 'sudo -n du -xh --max-depth=2 /var/lib 2>/dev/null | sort -rh | head -40 > /var/tmp/du-varlib.tmp && mv /var/tmp/du-varlib.tmp /var/tmp/du-varlib.txt' >/dev/null 2>&1 &); echo "started background count"; else echo "background count still running"; fi
               df -h / | tail -1
             fi
             if [ "${{ inputs.action }}" = "clean-all-releases" ]; then
