@@ -53,22 +53,24 @@ jobs:
               echo "== biggest files"; timeout 120 sudo -n find / -xdev -type f -size +500M -printf '%s %p\n' 2>/dev/null | sort -rn | head -15 | awk '{printf "%.1fG %s\n",$1/1073741824,$2}'
             fi
             if [ "${{ inputs.action }}" = "disk-deep" ]; then
-              # Read-only. Cheap answers first; the slow full count runs in the background
-              # and is read back on the next run from /var/tmp/du-varlib.txt.
+              # Read-only. What each big folder is, what uses it, and recent payment errors.
               df -h / | tail -1
-              echo "== previous background count (if any)"; ls -l /var/tmp/du-varlib.txt 2>/dev/null; cat /var/tmp/du-varlib.txt 2>/dev/null | head -40
-              echo "== worktrees kept by the support worker"; n=$(sudo -n ls -1 /var/lib/proxe-support/data/worktrees 2>/dev/null | wc -l); echo "worktrees: $n"; sudo -n ls -lt --time-style=+%F /var/lib/proxe-support/data/worktrees 2>/dev/null | awk 'NR>1{print $6}' | sort | uniq -c | tail -40
-              echo "== size of 4 worktrees (2 newest, 2 oldest)"; for e in $(sudo -n ls -1t /var/lib/proxe-support/data/worktrees 2>/dev/null | sed -n '1,2p'; sudo -n ls -1t /var/lib/proxe-support/data/worktrees 2>/dev/null | tail -2); do timeout 90 sudo -n du -xsh /var/lib/proxe-support/data/worktrees/$e 2>/dev/null; done
-              echo "== codex folder"; sudo -n ls -la --time-style=+%F_%H:%M /var/lib/proxe-support/codex 2>/dev/null | awk '{print $5,$6,$7}' | sort -rn | head -12
-              echo "== /var/lib entries"; sudo -n ls -la /var/lib | awk '{print $6,$7,$8,$9}' | tail -n +4 | tr '\n' ';' ; echo
-              echo "== proxe-support top level"; sudo -n ls -la /var/lib/proxe-support 2>/dev/null | head -30
-              for d in $(sudo -n ls -1 /var/lib/proxe-support 2>/dev/null); do n=$(sudo -n ls -1 /var/lib/proxe-support/$d 2>/dev/null | wc -l); echo "count $d: $n entries"; done
-              echo "== newest and oldest in each proxe-support folder"; for d in $(sudo -n ls -1 /var/lib/proxe-support 2>/dev/null); do echo "-- $d"; sudo -n ls -lt --time-style=+%F /var/lib/proxe-support/$d 2>/dev/null | awk 'NR>1{print $6,$7}' | sed -n '1,3p;$p'; done
-              echo "== size of 3 sample entries per folder"; for d in $(sudo -n ls -1 /var/lib/proxe-support 2>/dev/null); do for e in $(sudo -n ls -1t /var/lib/proxe-support/$d 2>/dev/null | head -3); do timeout 60 sudo -n du -xsh /var/lib/proxe-support/$d/$e 2>/dev/null; done; done
-              echo "== written in the last 20 min, by folder (top 15)"; timeout 200 sudo -n find /var /root /opt /tmp /home -xdev -type f -mmin -20 -printf '%s %h\n' 2>/dev/null | awk '{s[$2]+=$1} END {for (d in s) printf "%.0fM %s\n", s[d]/1048576, d}' | sort -rn | head -15
-              echo "== deleted but still open, by size"; sudo -n lsof -nP +L1 2>/dev/null | awk 'NR>1{print $7, $1, $2, $NF}' | sort -rn | head -8
-              echo "== deploy poll log"; tail -n 12 /var/log/goproxe-deploy-poll.log 2>/dev/null
-              if ! pgrep -f "du -xh --max-depth=2 /var/lib" >/dev/null; then (nohup sh -c 'sudo -n du -xh --max-depth=2 /var/lib 2>/dev/null | sort -rh | head -40 > /var/tmp/du-varlib.tmp && mv /var/tmp/du-varlib.tmp /var/tmp/du-varlib.txt' >/dev/null 2>&1 &); echo "started background count"; else echo "background count still running"; fi
+              echo "== releases"; ls -la --time-style=+%F_%H:%M /var/www/goproxe-releases | awk 'NR>1{print $6,$7}'; echo "live -> $(readlink -f /var/www/goproxe-current)"
+              echo "== /var/www entries"; ls -la --time-style=+%F /var/www | awk 'NR>1{print $6,$7,$8,$9}'
+              echo "== nginx roots and proxies"; sudo -n grep -rhE "^\s*(server_name|root|proxy_pass)" /etc/nginx/sites-enabled 2>/dev/null | sed 's/^ *//' | sort | uniq -c | sort -rn | head -40
+              echo "== root home"; sudo -n ls -la --time-style=+%F /root | awk 'NR>1{print $5,$6,$7}' | sort -rn | head -25
+              echo "== graveyard"; sudo -n ls -la --time-style=+%F /root/graveyard-20260818 | awk 'NR>1{print $6,$7}'; sudo -n cat /root/graveyard-20260818/README* 2>/dev/null | head -20
+              echo "== private-backups"; sudo -n ls -la --time-style=+%F /root/private-backups /root/private-backups/workstation-20260927 2>/dev/null | awk '{print $5,$6,$7}' | head -30
+              echo "== whisper cache"; sudo -n ls -la --time-style=+%F /root/.cache/whisper 2>/dev/null | awk 'NR>1{print $5,$6,$7}'; echo "last read:"; sudo -n stat -c '%x %n' /root/.cache/whisper/* 2>/dev/null
+              echo "== who uses whisper"; sudo -n grep -rIl "whisper" /var/www/bcon-voiceproxe /opt --include=*.py --include=*.js --include=*.mjs --include=*.json -s 2>/dev/null | grep -v node_modules | head -5; pgrep -af whisper | head -3
+              echo "== recovery-20260926"; sudo -n cat /var/lib/proxe-support/recovery-20260926/RECOVERY.md 2>/dev/null | head -25
+              echo "== support worker service"; systemctl list-units --type=service --all 2>/dev/null | grep -iE "support|codex" ; for u in $(systemctl list-units --type=service --all 2>/dev/null | grep -iE "support" | awk '{print $1}'); do systemctl status $u --no-pager 2>/dev/null | head -6; sudo -n journalctl -u $u --no-pager -n 40 2>/dev/null | cut -c1-260; done
+              echo "== worker job ids by number of kept copies"; sudo -n ls -1 /var/lib/proxe-support/data/worktrees 2>/dev/null | cut -c1-36 | sort | uniq -c | sort -rn | head -12
+              echo "== docker volumes"; docker system df -v 2>/dev/null | sed -n '/Local Volumes/,/Build cache/p' | head -16
+              echo "== apt and caches"; sudo -n du -sh /var/cache/apt /var/lib/apt/lists /root/.npm /root/.cache 2>/dev/null
+              echo "== goproxe app log: razorpay / checkout (last 40)"; (grep -ihE "razorpay|checkout|subscription|ENOSPC" ~/.pm2/logs/goproxe-out*.log ~/.pm2/logs/goproxe-error*.log 2>/dev/null | tail -40 | cut -c1-300) || true
+              echo "== goproxe error log tail"; tail -n 25 ~/.pm2/logs/goproxe-error.log 2>/dev/null | cut -c1-300; ls -la --time-style=+%F_%H:%M ~/.pm2/logs | awk '{print $5,$6,$7}' | grep -i goproxe
+              echo "== nginx: checkout and razorpay requests today"; sudo -n grep -hE "/api/(checkout|razorpay|billing|pay)" /var/log/nginx/access.log 2>/dev/null | awk '{print $4,$6,$7,$9}' | tail -30
               df -h / | tail -1
             fi
             if [ "${{ inputs.action }}" = "clean-all-releases" ]; then
