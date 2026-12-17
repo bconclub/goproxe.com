@@ -57,6 +57,9 @@ jobs:
               # and is read back on the next run from /var/tmp/du-varlib.txt.
               df -h / | tail -1
               echo "== previous background count (if any)"; ls -l /var/tmp/du-varlib.txt 2>/dev/null; cat /var/tmp/du-varlib.txt 2>/dev/null | head -40
+              echo "== worktrees kept by the support worker"; n=$(sudo -n ls -1 /var/lib/proxe-support/data/worktrees 2>/dev/null | wc -l); echo "worktrees: $n"; sudo -n ls -lt --time-style=+%F /var/lib/proxe-support/data/worktrees 2>/dev/null | awk 'NR>1{print $6}' | sort | uniq -c | tail -40
+              echo "== size of 4 worktrees (2 newest, 2 oldest)"; for e in $(sudo -n ls -1t /var/lib/proxe-support/data/worktrees 2>/dev/null | sed -n '1,2p'; sudo -n ls -1t /var/lib/proxe-support/data/worktrees 2>/dev/null | tail -2); do timeout 90 sudo -n du -xsh /var/lib/proxe-support/data/worktrees/$e 2>/dev/null; done
+              echo "== codex folder"; sudo -n ls -la --time-style=+%F_%H:%M /var/lib/proxe-support/codex 2>/dev/null | awk '{print $5,$6,$7}' | sort -rn | head -12
               echo "== /var/lib entries"; sudo -n ls -la /var/lib | awk '{print $6,$7,$8,$9}' | tail -n +4 | tr '\n' ';' ; echo
               echo "== proxe-support top level"; sudo -n ls -la /var/lib/proxe-support 2>/dev/null | head -30
               for d in $(sudo -n ls -1 /var/lib/proxe-support 2>/dev/null); do n=$(sudo -n ls -1 /var/lib/proxe-support/$d 2>/dev/null | wc -l); echo "count $d: $n entries"; done
