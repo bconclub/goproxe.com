@@ -85,7 +85,7 @@ export class RazorpayError extends Error {
   }
 }
 
-async function call<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
+export async function call<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
   const keyId = env('RAZORPAY_KEY_ID')
   const keySecret = env('RAZORPAY_KEY_SECRET')
   if (!keyId || !keySecret) throw new RazorpayError(503, 'not_configured', 'Razorpay is not configured')

@@ -1,0 +1,36 @@
+name: Bank tier debits (eNACH)
+
+# Z, 17 Dec 2026: businesses billed above ₹15,000 pay by bank mandate. Razorpay
+# does not debit these by itself; this run does, once a day at 08:30 IST, before
+# the banks' 9 AM cut-off. See app/lib/billing/bank.ts and
+# PROXe docs/BILLING-BANK-TIER.md. A failed run sends GitHub's failure email.
+
+on:
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+    inputs:
+      dry:
+        description: 'Dry run (report only)'
+        type: boolean
+        default: true
+
+concurrency:
+  group: bank-charges
+  cancel-in-progress: false
+
+jobs:
+  charge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Charge due bank mandates
+        env:
+          RAZORPAY_KEY_ID: ${{ secrets.RAZORPAY_KEY_ID }}
+          RAZORPAY_KEY_SECRET: ${{ secrets.RAZORPAY_KEY_SECRET }}
+          BANK_CHARGES: ${{ vars.BANK_CHARGES }}
+        run: npx --yes tsx@4 scripts/bank-charges.ts ${{ (github.event_name == 'workflow_dispatch' && inputs.dry) && '--dry' || '' }}

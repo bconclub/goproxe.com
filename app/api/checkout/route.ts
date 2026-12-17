@@ -11,6 +11,7 @@ import {
 import { markCheckoutStarted } from '../../lib/leadsSupabase'
 import { razorpayConfigured, createPlan, createSubscription, cleanNotes } from '../../lib/razorpay'
 import { formatMoney, parseTerm, termQuote, TERMS } from '../../lib/billing/pricing'
+import { needsBankTier, createBankMandate } from '../../lib/billing/bank'
 
 /**
  * Checkout session → Razorpay (INR, when its keys are set) or Dodo Payments.
@@ -94,6 +95,11 @@ interface CheckoutPayload {
    * 5 minutes to 100 days ahead or the request is refused, never dropped.
    */
   startAt?: string
+  /**
+   * The dashboard's word that this workspace is on the bank tier (it went above
+   * ₹15,000 once and stays there, Z 17 Dec 2026). Dashboard Billing only.
+   */
+  bankTier?: boolean
 }
 
 /** Free-trial length for /onboarding checkouts. */
@@ -381,6 +387,48 @@ async function razorpayCheckout(body: CheckoutPayload) {
     phone,
     billing_address: address,
   })
+
+  // Bank tier (Z, 17 Dec 2026): a dashboard Billing checkout whose charge is
+  // above ₹15,000, or a workspace already on the tier, gets the eNACH-only
+  // bank mandate link. No card, no UPI. Public goproxe.com pages are unchanged.
+  if (source.startsWith('dashboard_billing') && !trial && needsBankTier(q.grand_total, body.bankTier === true)) {
+    if (!email || !name || !phone) return NextResponse.json({ ok: false, reason: 'bank_details_missing' }, { status: 400 })
+    try {
+      const link = await createBankMandate({
+        name,
+        email,
+        contact: phone,
+        description: `${termName} for ${brandName || 'your business'}: ${formatMoney(q.grand_total, 'INR')} with GST, billed ${TERMS[term].label} from your bank account.`,
+        totalMinor: q.grand_total,
+        notes: {
+          term,
+          seats: q.seats,
+          source,
+          total_minor: q.grand_total,
+          subtotal_minor: q.subtotal,
+          gst_minor: q.tax,
+          first_charge: startAt ? new Date(startAt * 1000 + 330 * 60_000).toISOString().slice(0, 10) : null,
+          brand_name: brandName,
+          plan_name: termName,
+          gstin,
+          billing_address: address,
+        },
+      })
+      if (!link.short_url) return NextResponse.json({ ok: false, reason: 'no_checkout_url' }, { status: 502 })
+      return NextResponse.json({
+        ok: true,
+        checkoutUrl: link.short_url,
+        sessionId: link.id,
+        provider: 'bank',
+        subscriptionId: link.id,
+        startAt: startAt ? new Date(startAt * 1000).toISOString() : null,
+      })
+    } catch (err) {
+      const e = err as { status?: number; code?: string | null; message?: string }
+      console.error('[api/checkout] bank mandate failed', e?.status, e?.code, e?.message)
+      return NextResponse.json({ ok: false, reason: 'bank_mandate_failed', detail: e?.message || null }, { status: 502 })
+    }
+  }
 
   try {
     const plan = await createPlan({

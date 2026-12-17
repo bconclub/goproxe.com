@@ -7,6 +7,7 @@ import {
   loadBillingStatus,
 } from '../../../lib/razorpay'
 import { buildOffer, findSwitch, isSwitched, stopDodo } from '../../../lib/billing/switch'
+import { loadMandate, buildBankStatus } from '../../../lib/billing/bank'
 
 /**
  * Billing status for one subscription, read by the PROXe brand dashboards.
@@ -53,6 +54,18 @@ export async function GET(request: Request) {
   const url = new URL(request.url)
   const headers = { ...corsHeaders(request.headers.get('origin')), 'Cache-Control': 'no-store' }
   const subscriptionId = url.searchParams.get('subscription_id')?.trim()
+  // Bank tier (eNACH mandate link, inv_…), Z 17 Dec 2026.
+  if (subscriptionId?.startsWith('inv_') && url.searchParams.get('provider') === 'bank') {
+    if (!razorpayConfigured()) return NextResponse.json({ error: 'not_configured' }, { status: 503, headers })
+    try {
+      return NextResponse.json(buildBankStatus(await loadMandate(subscriptionId)), { headers })
+    } catch (err) {
+      const upstream = (err as { status?: number })?.status
+      const status = upstream === 404 || upstream === 400 ? 404 : 502
+      if (status === 502) console.error('[api/billing/status] bank', subscriptionId, upstream)
+      return NextResponse.json({ error: status === 404 ? 'not_found' : 'upstream_error' }, { status, headers })
+    }
+  }
   if (!subscriptionId?.startsWith('sub_')) {
     return NextResponse.json({ error: 'subscription_id required' }, { status: 400, headers })
   }
