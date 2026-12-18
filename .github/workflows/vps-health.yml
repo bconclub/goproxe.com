@@ -12,7 +12,7 @@ on:
         required: true
         default: check
         type: choice
-        options: [check, restart, disk, clean, clean-all-releases]
+        options: [check, restart, disk, disk-deep, clean, clean-all-releases]
 
 jobs:
   health:
@@ -24,7 +24,7 @@ jobs:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
-          command_timeout: 12m
+          command_timeout: 14m
           script: |
             echo "== uptime / load"; uptime
             echo "== memory"; free -m
@@ -51,6 +51,11 @@ jobs:
               echo "== journal"; journalctl --disk-usage 2>/dev/null
               echo "== docker"; docker system df 2>/dev/null || echo "no docker"
               echo "== biggest files"; timeout 120 sudo -n find / -xdev -type f -size +500M -printf '%s %p\n' 2>/dev/null | sort -rn | head -15 | awk '{printf "%.1fG %s\n",$1/1073741824,$2}'
+            fi
+            if [ "${{ inputs.action }}" = "disk-deep" ]; then
+              # Read-only. One full pass, three levels deep, so a folder that a short
+              # timeout skipped in "disk" still shows (18 Dec: ~60 GB unaccounted).
+              echo "== deepest big folders"; timeout 600 sudo -n du -xh --max-depth=3 / 2>/dev/null | sort -rh | head -45 || timeout 600 du -xh --max-depth=3 / 2>/dev/null | sort -rh | head -45
             fi
             if [ "${{ inputs.action }}" = "clean-all-releases" ]; then
               live=$(readlink -f /var/www/goproxe-current)
