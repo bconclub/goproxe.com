@@ -12,7 +12,7 @@ on:
         required: true
         default: check
         type: choice
-        options: [check, restart, disk, disk-deep, clean, clean-all-releases]
+        options: [check, restart, disk, disk-deep, clean, clean-all-releases, free-space]
 
 jobs:
   health:
@@ -72,6 +72,36 @@ jobs:
               echo "== goproxe error log tail"; tail -n 25 ~/.pm2/logs/goproxe-error.log 2>/dev/null | cut -c1-300; ls -la --time-style=+%F_%H:%M ~/.pm2/logs | awk '{print $5,$6,$7}' | grep -i goproxe
               echo "== nginx: checkout and razorpay requests today"; sudo -n grep -hE "/api/(checkout|razorpay|billing|pay)" /var/log/nginx/access.log 2>/dev/null | awk '{print $4,$6,$7,$9}' | tail -30
               df -h / | tail -1
+            fi
+            if [ "${{ inputs.action }}" = "free-space" ]; then
+              # Z approved 18 Dec 2026: stop the support worker and remove what nothing uses.
+              # Keeps: live site + one rollback, 26 Sep recovery archive, docker data, env backups.
+              set +e
+              echo "== before"; df -h / | tail -1
+              health() { for u in https://goproxe.com/ https://bconclub.com/ https://proxe.si/ ; do curl -s -o /dev/null -m 15 -w "$u %{http_code}\n" "$u"; done; pm2 jlist 2>/dev/null | python3 -c "import sys,json;print('pm2:',' '.join(p['name']+'='+p['pm2_env']['status'] for p in json.load(sys.stdin)))" 2>/dev/null; docker ps --format '{{.Names}}={{.Status}}' 2>/dev/null | tr '\n' ' '; echo; }
+              echo "== health before"; health
+              echo "== 1. stop support worker"; sudo -n systemctl stop proxe-support-worker; sudo -n systemctl disable proxe-support-worker 2>&1 | tail -1; systemctl is-active proxe-support-worker; systemctl list-timers --all 2>/dev/null | grep -i support || echo "no support timers"
+              inuse() { sudo -n ls -l /proc/[0-9]*/cwd 2>/dev/null | grep -q "$1" && echo yes || echo no; }
+              rmsafe() { if [ -e "$1" ]; then if [ "$(inuse "$1")" = yes ]; then echo "SKIP in use: $1"; else sudo -n rm -rf "$1" && echo "removed $1"; fi; fi; }
+              echo "== 2. safe removals"
+              rmsafe /root/graveyard-20260818
+              rmsafe /root/private-backups/workstation-20260927/project-files.tar.gz.partial
+              rmsafe /root/.cache/whisper
+              (sudo -n apt-get clean; sudo -n rm -rf /var/lib/apt/lists/*) >/dev/null 2>&1; echo "apt lists cleared"
+              sudo -n journalctl --vacuum-time=7d 2>&1 | tail -1
+              df -h / | tail -1
+              echo "== 3. save unfinished edits from worker copies"
+              W=/var/lib/proxe-support/data/worktrees; R=/var/lib/proxe-support/recovery-20261218; sudo -n mkdir -p $R; sudo -n chmod 700 $R
+              n=0; changed=0
+              for d in $(sudo -n ls -1 $W 2>/dev/null); do n=$((n+1)); s=$(sudo -n git -C $W/$d status --porcelain 2>/dev/null | grep -v "node_modules\|support-worker-" | head -400); if [ -n "$s" ]; then changed=$((changed+1)); echo "== $d" | sudo -n tee -a $R/changed.txt >/dev/null; echo "$s" | sudo -n tee -a $R/changed.txt >/dev/null; sudo -n git -C $W/$d diff HEAD 2>/dev/null | sudo -n tee $R/$d.diff >/dev/null; fi; done
+              echo "copies: $n, with edits: $changed"
+              sudo -n tar -czf $R/edits.tar.gz -C $R --exclude=edits.tar.gz . 2>/dev/null; sudo -n find $R -name '*.diff' -delete; sudo -n ls -la $R | tail -3
+              echo "== 4. remove worker copies"
+              for d in $(sudo -n ls -1 $W 2>/dev/null); do [ "$(inuse "$W/$d")" = yes ] && { echo "SKIP in use $d"; continue; }; sudo -n rm -rf "$W/$d"; done
+              sudo -n -u proxe-support git -C /var/lib/proxe-support/data/repo worktree prune 2>&1 | tail -2 || sudo -n git -C /var/lib/proxe-support/data/repo worktree prune
+              echo "left: $(sudo -n ls -1 $W 2>/dev/null | wc -l)"
+              echo "== after"; df -h / | tail -1
+              echo "== health after"; health
             fi
             if [ "${{ inputs.action }}" = "clean-all-releases" ]; then
               live=$(readlink -f /var/www/goproxe-current)
