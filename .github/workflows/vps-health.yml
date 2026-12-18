@@ -55,7 +55,10 @@ jobs:
             if [ "${{ inputs.action }}" = "disk-deep" ]; then
               # Read-only. One full pass, three levels deep, so a folder that a short
               # timeout skipped in "disk" still shows (18 Dec: ~60 GB unaccounted).
-              echo "== deepest big folders"; timeout 600 sudo -n du -xh --max-depth=3 / 2>/dev/null | sort -rh | head -45 || timeout 600 du -xh --max-depth=3 / 2>/dev/null | sort -rh | head -45
+              echo "== proxe-support data"; timeout 300 du -xh --max-depth=3 /var/lib/proxe-support 2>/dev/null | sort -rh | head -25
+              echo "== proxe-support biggest files"; timeout 200 find /var/lib/proxe-support -xdev -type f -size +100M -printf '%s %TY-%Tm-%Td %TH:%TM %p\n' 2>/dev/null | sort -rn | head -15
+              echo "== proxe-support written in last hour"; timeout 200 find /var/lib/proxe-support -xdev -type f -mmin -60 -printf '%s %p\n' 2>/dev/null | sort -rn | head -10
+              echo "== who writes there"; systemctl list-units --type=service --no-pager 2>/dev/null | grep -i support; pm2 ls 2>/dev/null | grep -i support
             fi
             if [ "${{ inputs.action }}" = "clean-all-releases" ]; then
               live=$(readlink -f /var/www/goproxe-current)
