@@ -354,16 +354,38 @@ export async function loadMandate(linkId: string): Promise<MandateState> {
   return { link, token, registration, charges }
 }
 
-/** Every PROXe bank mandate link (paid or not). */
+/**
+ * Every PROXe bank mandate link (paid or not).
+ *
+ * Razorpay leaves registration links (subscription_registration auth links)
+ * OUT of GET /invoices?type=link, so that list alone finds none (18 Dec 2026:
+ * Windchasers' approved mandate was missed and nothing was debited). The sure
+ * way in is the ₹0 eMandate approval payment, which carries the link's id in
+ * invoice_id. Both sources are read and merged.
+ */
 export async function listMandateLinks(): Promise<BankLink[]> {
-  const out: BankLink[] = []
+  const byId = new Map<string, BankLink>()
+  const keep = (i: BankLink) => { if (notesOf(i).kind === BANK_KIND) byId.set(i.id, i) }
   for (let skip = 0; skip < 5000; skip += 100) {
     const page = await call<{ items?: BankLink[] }>('GET', `/invoices?type=link&count=100&skip=${skip}`)
     const items = page.items || []
-    out.push(...items.filter((i) => notesOf(i).kind === BANK_KIND))
+    items.forEach(keep)
     if (items.length < 100) break
   }
-  return out
+  const linkIds = new Set<string>()
+  for (let skip = 0; skip < 20000; skip += 100) {
+    const page = await call<{ items?: Array<BankPayment & { invoice_id?: string | null }> }>('GET', `/payments?count=100&skip=${skip}`)
+    const items = page.items || []
+    for (const p of items) {
+      if (p.method === 'emandate' && p.amount === 0 && p.invoice_id && isPaid(p)) linkIds.add(p.invoice_id)
+    }
+    if (items.length < 100) break
+  }
+  for (const id of linkIds) {
+    if (byId.has(id)) continue
+    keep(await call<BankLink>('GET', `/invoices/${encodeURIComponent(id)}`))
+  }
+  return [...byId.values()]
 }
 
 /**

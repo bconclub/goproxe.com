@@ -161,4 +161,9 @@ ls -1dt "$RELEASES"/*/ | tail -n +$((KEEP + 1)) | while read -r old; do
   [ "$(readlink -f "${old%/}")" = "$(readlink -f "$CURRENT")" ] && continue
   rm -rf "$old"
 done
+echo "Installing bank-charge cron (eNACH debits)..."
+cp "$REPO/scripts/bank-charges-cron.sh" "$REPO/bank-charges-cron.sh" 2>/dev/null && chmod +x "$REPO/bank-charges-cron.sh" || true
+BANK_CRON='17 * * * * /var/www/goproxe/bank-charges-cron.sh >> /var/log/goproxe-bank-charges.log 2>&1'
+( crontab -l 2>/dev/null | grep -v 'bank-charges-cron.sh'; echo "$BANK_CRON" ) | crontab - || echo "bank cron install failed"
+
 echo "done"
