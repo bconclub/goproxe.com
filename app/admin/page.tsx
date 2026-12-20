@@ -88,7 +88,8 @@ export default async function AdminPage() {
   const views = (viewsRes?.data ?? []) as View[]
   const booked = leads.filter((l) => stageTone(leadStage(l)) === 'ok').length
   const pvKey = process.env.PITCH_VIEWS_KEY
-  const pitchViewsHref = pvKey ? `/pitch-views?key=${encodeURIComponent(pvKey)}` : null
+  // Signed in here opens /pitch-views; the key is only for links shared outside admin.
+  const pitchViewsHref = pvKey ? `/pitch-views?key=${encodeURIComponent(pvKey)}` : '/pitch-views'
   const n = (v: number | null | undefined) => (v == null ? '–' : v.toLocaleString('en-IN'))
 
   const stats: [string, string][] = [
@@ -102,7 +103,7 @@ export default async function AdminPage() {
 
   const tools: { href: string | null; title: string; text: string; external?: boolean }[] = [
     { href: '/bdr', title: 'BDR dialer', text: 'Dial a prospect, listen to recordings, read transcripts.' },
-    { href: pitchViewsHref, title: 'Pitch views', text: pvKey ? 'Who opened the deck, how far they got. Make tracked links.' : 'Set PITCH_VIEWS_KEY to open this.' },
+    { href: pitchViewsHref, title: 'Pitch views', text: 'Who opened the deck, how far they got. Make tracked links.' },
     { href: '/pitch', title: 'Pitch deck', text: 'The deck itself, as prospects see it.' },
     { href: '/what-is-proxe', title: 'What is PROXe', text: 'The narrated story page. Add ?for=name to track a send.' },
     { href: '/dashboard-tour', title: 'Dashboard tour', text: 'Short videos of the real dashboard.' },

@@ -1,10 +1,13 @@
 import type { Metadata } from 'next'
+import { cookies } from 'next/headers'
+import { BDR_COOKIE, verifyBdrSession } from '../lib/bdrSession'
 import { getSupabaseServiceClient } from '../lib/supabase'
 import LinkBuilder from './LinkBuilder'
 
 /**
  * Who opened the deck links we sent, and how deep they went (Z, 7 Oct 2026).
- * Private: needs ?key=<PITCH_VIEWS_KEY>. Send links as
+ * Private: open when signed in to /admin, or with ?key=<PITCH_VIEWS_KEY> (Z, 20 Dec 2026:
+ * the key was never set, so the admin card was dead). Send links as
  * goproxe.com/what-is-proxe?for=<name>; each visit shows here.
  */
 
@@ -29,7 +32,9 @@ const dur = (s: number) => (s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${s % 60}
 export default async function PitchViews({ searchParams }: { searchParams: Promise<{ key?: string; for?: string }> }) {
   const sp = await searchParams
   const want = process.env.PITCH_VIEWS_KEY
-  if (!want || sp.key !== want) {
+  const byKey = !!want && sp.key === want
+  const byAdmin = verifyBdrSession((await cookies()).get(BDR_COOKIE)?.value)
+  if (!byKey && !byAdmin) {
     return <main style={{ padding: 40, fontFamily: 'system-ui', color: '#fff', background: '#0c0918', minHeight: '100vh' }}>Not found.</main>
   }
   const db = getSupabaseServiceClient()
@@ -51,7 +56,7 @@ export default async function PitchViews({ searchParams }: { searchParams: Promi
   ]
   const named = views.filter((v) => v.recipient)
   const people = Array.from(new Set(named.map((v) => v.recipient!)))
-  const keyQ = `key=${encodeURIComponent(sp.key!)}`
+  const keyQ = byKey ? `key=${encodeURIComponent(sp.key!)}` : ''
 
   const Row = ({ v }: { v: View }) => {
     // Cards actually seen (the cover counts once they start): jumping ahead does not count as reading.
@@ -59,7 +64,7 @@ export default async function PitchViews({ searchParams }: { searchParams: Promi
     const pct = v.total_cards ? Math.round((seenN / v.total_cards) * 100) : 0
     return (
       <tr style={{ borderTop: '1px solid rgba(255,255,255,.08)' }}>
-        <td style={td}>{v.recipient ? <a href={`/pitch-views?${keyQ}&for=${encodeURIComponent(v.recipient)}`} style={{ color: '#c4b5fd' }}>{v.recipient}</a> : <span style={{ opacity: .45 }}>anonymous</span>}</td>
+        <td style={td}>{v.recipient ? <a href={`/pitch-views?${keyQ}${keyQ ? '&' : ''}for=${encodeURIComponent(v.recipient)}`} style={{ color: '#c4b5fd' }}>{v.recipient}</a> : <span style={{ opacity: .45 }}>anonymous</span>}</td>
         <td style={td} title={v.referrer || undefined}>{fromLabel(v)}</td>
         <td style={td}>{ist(v.started_at)}</td>
         <td style={td}>{v.page}</td>
@@ -75,7 +80,7 @@ export default async function PitchViews({ searchParams }: { searchParams: Promi
         <td style={td}>{v.device ?? ''}</td>
         <td style={td}>
           <form method="post" action="/api/pitch-view/delete" style={{ margin: 0 }}>
-            <input type="hidden" name="key" value={sp.key} />
+            {byKey && <input type="hidden" name="key" value={sp.key} />}
             <input type="hidden" name="session" value={v.session_id} />
             <button type="submit" title="Delete this visit" style={del}>Delete</button>
           </form>
@@ -101,14 +106,14 @@ export default async function PitchViews({ searchParams }: { searchParams: Promi
           Every deck visit is here: named links, anonymous visitors on /what-is-proxe and /pitch, and anyone who starts the deck on the homepage. Send <code style={code}>goproxe.com/what-is-proxe?for=name</code> (or <code style={code}>/pitch?for=name</code>). Each visit appears here with how far they got. Times in IST.
           {sp.for && <> Showing <b>{sp.for}</b> · <a href={`/pitch-views?${keyQ}`} style={{ color: '#c4b5fd' }}>show all</a>
             <form method="post" action="/api/pitch-view/delete" style={{ display: 'inline', marginLeft: 10 }}>
-              <input type="hidden" name="key" value={sp.key} />
+              {byKey && <input type="hidden" name="key" value={sp.key} />}
               <input type="hidden" name="recipient" value={sp.for} />
               <button type="submit" style={del}>Delete all visits for {sp.for}</button>
             </form></>}
         </p>
         {!sp.for && people.length > 0 && (
           <p style={{ fontSize: 14, display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-            {people.map((p) => <a key={p} href={`/pitch-views?${keyQ}&for=${encodeURIComponent(p)}`} style={chip}>{p} · {named.filter((v) => v.recipient === p).length}</a>)}
+            {people.map((p) => <a key={p} href={`/pitch-views?${keyQ}${keyQ ? '&' : ''}for=${encodeURIComponent(p)}`} style={chip}>{p} · {named.filter((v) => v.recipient === p).length}</a>)}
           </p>
         )}
         <div style={{ overflowX: 'auto', marginTop: 16 }}>
