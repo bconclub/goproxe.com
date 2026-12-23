@@ -839,3 +839,10 @@
     .tp .metric:nth-child(odd) { border-left: 0; }
     .tp .metric dt { font-size: 42px; }
 }
+
+/* 3 months stands out even when not picked (Z, 23 Dec 2026). Monthly stays the default. */
+.tp .plan.rec { border: 2px solid var(--lime); background: linear-gradient(100deg, rgba(200, 244, 91, .16), rgba(58, 44, 110, .7) 60%); box-shadow: 0 0 0 4px rgba(200, 244, 91, .1), 0 14px 40px -18px rgba(200, 244, 91, .55); padding-block: 19px; }
+.tp .plan.rec .plan-name { font-size: 18px; }
+.tp .plan.rec .plan-price strong { font-size: 22px; color: var(--lime); }
+.tp .plan.rec .save { background: var(--lime); color: #14102e; }
+.tp .plan.rec.on .radio { border-color: var(--lime); background: var(--lime); }

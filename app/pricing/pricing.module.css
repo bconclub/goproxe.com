@@ -285,3 +285,6 @@
 .page .billCovers svg, .page .calcGot svg, .page .rollover svg, .page .tier svg { display: inline-block; }
 .page .billCovers li { display: flex; gap: 8px; align-items: flex-start; }
 .page .billCovers li svg { flex: none; margin-top: 3px; }
+.page .term[data-rec='true'] { border-width: 2px; box-shadow: 0 0 0 4px rgba(200, 244, 91, 0.1), 0 18px 50px -20px rgba(200, 244, 91, 0.55); }
+.page .term[data-rec='true'] .termPrice { color: var(--green); }
+.page .term[data-rec='true'] .termSave { background: var(--green); color: #14102e; }
