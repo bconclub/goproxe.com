@@ -12581,3 +12581,7 @@ html:has(.wag-backdrop) #wc-chat-widget { display: none !important; }
 
 /* Hero call pop-up: the optional brand field's hint. */
 .wag-opt { font-weight: 400; opacity: 0.55; margin-left: 4px; }
+
+/* Homepage: the shared two-plan block from /pricing. */
+.pr-plans { margin-top: 36px; opacity: 0; transform: translateY(14px); transition: opacity .6s ease, transform .6s ease; }
+.pr-section.pr-in .pr-plans { opacity: 1; transform: none; transition-delay: .22s; }

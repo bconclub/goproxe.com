@@ -17,6 +17,7 @@ import { useDeployModal } from '../contexts/DeployModalContext';
 import { detectMarket, type Market } from '../lib/market';
 import { track } from '../lib/analytics';
 import CallMeNowButton from './shared/CallMeNowButton';
+import Plans from '../pricing/Plans';
 
 const CHANNELS_HEADER = [
   { Icon: FiGlobe,       label: 'Web',          color: '#a78bfa' },
@@ -118,18 +119,19 @@ export default function PricingSection() {
         {/* Header */}
         <div className="pr-header">
           <div className="pr-header-left">
-            <div className="pr-label">FOUNDING MEMBER PRICING</div>
+            <div className="pr-label">{currency === 'inr' ? 'PLANS & PRICING' : 'FOUNDING MEMBER PRICING'}</div>
             <h2 className="pr-h2">
               {/* Was "Your entire marketing department." — an acquisition
                   claim, which is exactly what the new category line stopped
                   saying 200px higher. PROXe converts leads that already
                   exist; the headline now says that. */}
-              Every channel. One memory. <span className="pr-h2-grad">One price.</span>
+              Every channel. One memory. <span className="pr-h2-grad">{currency === 'inr' ? 'Two plans.' : 'One price.'}</span>
             </h2>
             <p className="pr-sub">
-              Every channel, one unified memory, your whole team on board.
-              Locked for life for the first {FOUNDING_LIMIT} businesses.{' '}
-              <a href="/pricing" className="pr-sub-link">Top-ups, minutes and full details <FiArrowRight size={12} /></a>
+              {currency === 'inr'
+                ? 'Pick by how many leads you get in a month. Pay less a month on 3 or 12 months.'
+                : `Every channel, one unified memory, your whole team on board. Locked for life for the first ${FOUNDING_LIMIT} businesses.`}{' '}
+              <a href="/pricing" className="pr-sub-link">Full pricing details <FiArrowRight size={12} /></a>
             </p>
 
             {/* INR ⇄ USD toggle */}
@@ -217,7 +219,13 @@ export default function PricingSection() {
           </div>
         </div>
 
-        {/* 2-tier cards: Core (hero) · Scale */}
+        {/* India sees the same two plans as /pricing (Z, 23 Dec 2026). The rest of
+            the world keeps the dollar cards: the plans block is rupees only. */}
+        {currency === 'inr' ? (
+          <div className="pr-plans">
+            <Plans location="home_pricing" />
+          </div>
+        ) : (
         <div className="pr-grid pr-grid--3 pr-grid--duo">
 
           {/* ─── PROXe CORE (the everyday plan) ─── */}
@@ -374,6 +382,7 @@ export default function PricingSection() {
           </article>
 
         </div>
+        )}
 
       </div>
     </section>

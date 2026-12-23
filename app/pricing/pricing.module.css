@@ -366,3 +366,8 @@
 .page a.ctaPrimary { text-decoration: none; }
 /* Onboarding reorders its sections on phones; pricing keeps them in page order. */
 .page > :global(.section) { order: 0 !important; }
+
+/* Plans block, also dropped into the homepage. */
+.plansBlock { font-family: 'Hubot Sans Variable', 'Hubot Sans', Inter, Arial, sans-serif; line-height: 1.5; }
+.plansBlock p { margin-top: 0; }
+.plansBlock .termBilled { margin-bottom: 0; }
