@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { FiCheck, FiCopy } from 'react-icons/fi'
+import { FiCheck, FiCopy, FiPhoneCall, FiUsers } from 'react-icons/fi'
 import { LEAD_PACKS, VOICE_PACKS, TOP_UP_VALID_MONTHS, inr, num, type TopUpPack } from '../lib/billing/plan'
 import { track } from '../lib/analytics'
 import s from './pricing.module.css'
@@ -82,7 +82,7 @@ function Result({ unit, need, lines }: { unit: 'leads' | 'minutes'; need: number
 
 export default function Calculator() {
   const [leads, setLeads] = useState(0)
-  const [minutes, setMinutes] = useState(250)
+  const [minutes, setMinutes] = useState(0)
   const [copied, setCopied] = useState(false)
 
   useEffect(() => {
@@ -121,7 +121,7 @@ export default function Calculator() {
         </p>
 
         <label className={s.bigField}>
-          <span>Extra voice minutes</span>
+          <span className={s.fieldHead}><i><FiPhoneCall aria-hidden /></i>Extra AI voice minutes</span>
           <div className={s.bigInput}>
             <input type="number" inputMode="numeric" min={0} max={MAX_MINUTES} step={50} value={minutes || ''} placeholder="0"
               onChange={(e) => setMinutes(clamp(Number(e.target.value), MAX_MINUTES))} />
@@ -132,7 +132,7 @@ export default function Calculator() {
         <Result unit="minutes" need={minutes} lines={minuteLines} />
 
         <label className={s.bigField}>
-          <span>Extra leads</span>
+          <span className={s.fieldHead}><i><FiUsers aria-hidden /></i>Extra leads</span>
           <div className={s.bigInput}>
             <input type="number" inputMode="numeric" min={0} max={MAX_LEADS} step={100} value={leads || ''} placeholder="0"
               onChange={(e) => setLeads(clamp(Number(e.target.value), MAX_LEADS))} />

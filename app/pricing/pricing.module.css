@@ -337,3 +337,24 @@
 .page .termPrice { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 10px; }
 .page .termPrice .was { font-size: 0.5em; font-weight: 700; letter-spacing: -0.03em; color: var(--fg-3); text-decoration: line-through; text-decoration-thickness: 2px; }
 .page .termPrice small { margin-left: -4px; }
+
+/* Top-ups collapsed to one small row. */
+.page .topupBar { width: 100%; display: flex; align-items: center; gap: 16px; padding: 16px 20px; text-align: left; border-radius: 16px; border: 1px solid var(--line); background: var(--tile); color: var(--fg); font: inherit; cursor: pointer; backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); transition: border-color 0.2s; }
+.page .topupBar:hover { border-color: rgba(196, 181, 253, 0.5); }
+.page .topupBar:focus-visible { outline: 2px solid var(--label); outline-offset: 3px; }
+.page .topupIco, .page .fieldHead i { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: rgba(200, 244, 91, 0.14); color: var(--green); font-size: 18px; }
+.page .topupIco svg, .page .fieldHead i svg { display: block; }
+.page .topupText { flex: 1; display: grid; gap: 2px; min-width: 0; }
+.page .topupText strong { font-size: 16.5px; font-weight: 700; }
+.page .topupText small { font-size: 13.5px; color: var(--fg-2); }
+.page .topupOpen { flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; color: var(--label); }
+.page .topupOpen svg { transition: transform 0.2s; }
+.page .topupOpen svg[data-open='true'] { transform: rotate(180deg); }
+.page .calc { margin-top: 14px; }
+.page .fieldHead { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+.page .fieldHead i { width: 30px; height: 30px; font-size: 15px; font-style: normal; }
+.page .seatRow { margin-top: 14px; }
+@media (max-width: 640px) {
+  .page .topupBar { flex-wrap: wrap; gap: 12px; padding: 14px 16px; }
+  .page .topupOpen { width: 100%; justify-content: center; padding-top: 10px; border-top: 1px solid var(--line); }
+}

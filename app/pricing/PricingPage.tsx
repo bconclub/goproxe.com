@@ -2,11 +2,11 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { FiArrowRight, FiCheck, FiRefreshCw, FiZap } from 'react-icons/fi'
+import { FiArrowRight, FiCheck, FiChevronDown, FiPlusCircle, FiZap } from 'react-icons/fi'
 import { useDeployModal } from '../contexts/DeployModalContext'
 import { track } from '../lib/analytics'
 import { PRICING, TERMS, type BillingTerm } from '../lib/billing/pricing'
-import { CORE_ALLOWANCE, CORE_DIALER_MINUTES, HIGHER_PLAN, LEAD_PACKS, VOICE_PACKS, TOP_UP_VALID_MONTHS, GST_PERCENT, inr, num, type TopUpPack } from '../lib/billing/plan'
+import { CORE_ALLOWANCE, CORE_DIALER_MINUTES, HIGHER_PLAN, TOP_UP_VALID_MONTHS, GST_PERCENT, inr, num } from '../lib/billing/plan'
 import Calculator from './Calculator'
 import Aura from '../onboarding/Aura'
 import '../onboarding/trial.css'
@@ -25,31 +25,19 @@ const TERM_TABS: { term: BillingTerm; name: string; save?: string }[] = [
   { term: 'yearly', name: '12 months', save: 'Save 20%' },
 ]
 
-function Packs({ title, unit, packs }: { title: string; unit: string; packs: TopUpPack[] }) {
-  return (
-    <div className={s.packGroup}>
-      <h3 className={s.packTitle}>{title}</h3>
-      <div className={s.packs}>
-        {packs.map((p) => (
-          <div key={p.price} className={s.pack}>
-            <p className={s.packQty}><strong>{num(p.qty)}</strong> {unit}</p>
-            <p className={s.packPrice}>{inr(p.price)}</p>
-          </div>
-        ))}
-      </div>
-    </div>
-  )
-}
-
 export default function PricingPage() {
   const { openModal, startDeploy, isStartingCheckout } = useDeployModal()
   const [term, setTerm] = useState<BillingTerm>('monthly')
+  const [showCalc, setShowCalc] = useState(false)
   const t = TERMS[term]
   const coreMonthly = t.core_monthly_inr / 100
   const higherMonthly = HIGHER_PLAN.monthly_by_term[term]
 
   useEffect(() => {
     track('pricing_view', { market: 'inr', location: 'pricing_page' })
+    // A shared top-up link (?leads= / ?minutes=) opens the calculator straight away.
+    const q = new URLSearchParams(window.location.search)
+    if (q.has('leads') || q.has('minutes') || window.location.hash === '#topups') setShowCalc(true)
   }, [])
 
   const deploy = (source: string) => {
@@ -70,7 +58,7 @@ export default function PricingPage() {
           </div>
           <nav className="navigation" aria-label="Pricing navigation">
             <a href="#plan">Plans</a>
-            <a href="#topups">Top-ups</a>
+            <a href="#topups" onClick={() => setShowCalc(true)}>Top-ups</a>
             <a href="#faq">Questions</a>
             <WhatsAppHeaderButton location="pricing_page" />
             <button type="button" className="login" onClick={() => deploy('pricing_page_header')}>Deploy PROXe</button>
@@ -143,15 +131,17 @@ export default function PricingPage() {
           </ul>
         </section>
 
-        {/* ── Top-ups ── */}
-        <section id="topups" className={s.section} aria-labelledby="topups-h">
-          <h2 id="topups-h" className={s.h2}>Need a little more this month?</h2>
-          <Packs title="Extra leads" unit="leads" packs={LEAD_PACKS} />
-          <Packs title="Extra AI voice minutes" unit="minutes" packs={VOICE_PACKS} />
-          <Calculator />
-          <p className={s.rollover}>
-            <FiRefreshCw aria-hidden /> <span><strong>Top-ups last {TOP_UP_VALID_MONTHS} months.</strong> Anything you don&apos;t use this month stays with you for {TOP_UP_VALID_MONTHS} months from the day you buy it.</span>
-          </p>
+        {/* ── Top-ups: one small row, the calculator opens on demand (Z, 23 Dec 2026) ── */}
+        <section id="topups" className={s.section} aria-label="Top-ups">
+          <button type="button" className={s.topupBar} aria-expanded={showCalc} onClick={() => setShowCalc((v) => !v)}>
+            <span className={s.topupIco}><FiPlusCircle aria-hidden /></span>
+            <span className={s.topupText}>
+              <strong>Need extra leads or voice minutes?</strong>
+              <small>Add a top-up any month. Unused credits stay for {TOP_UP_VALID_MONTHS} months.</small>
+            </span>
+            <span className={s.topupOpen}>{showCalc ? 'Close' : 'Open calculator'} <FiChevronDown aria-hidden data-open={showCalc} /></span>
+          </button>
+          {showCalc ? <Calculator /> : null}
           <div className={s.seatRow}>
             <div className={s.seatName}>
               <strong>Extra seat</strong>
