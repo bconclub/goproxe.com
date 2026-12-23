@@ -332,3 +332,8 @@
   .page .termTabs { width: 100%; }
   .page .termTabs button { flex: 1; justify-content: center; flex-direction: column; gap: 3px; padding: 8px 6px; font-size: 14px; }
 }
+
+/* Old price struck out beside the term price. */
+.page .termPrice { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 10px; }
+.page .termPrice .was { font-size: 0.5em; font-weight: 700; letter-spacing: -0.03em; color: var(--fg-3); text-decoration: line-through; text-decoration-thickness: 2px; }
+.page .termPrice small { margin-left: -4px; }

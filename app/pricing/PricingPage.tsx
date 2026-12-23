@@ -17,6 +17,8 @@ import s from './pricing.module.css'
 
 const SEAT_PRICE = PRICING.seat_price.INR / 100
 
+const CORE_PRICE = PRICING.core_price.INR / 100
+
 const TERM_TABS: { term: BillingTerm; name: string; save?: string }[] = [
   { term: 'monthly', name: 'Monthly' },
   { term: 'quarterly', name: '3 months', save: 'Save 10%' },
@@ -44,6 +46,7 @@ export default function PricingPage() {
   const [term, setTerm] = useState<BillingTerm>('monthly')
   const t = TERMS[term]
   const coreMonthly = t.core_monthly_inr / 100
+  const higherMonthly = HIGHER_PLAN.monthly_by_term[term]
 
   useEffect(() => {
     track('pricing_view', { market: 'inr', location: 'pricing_page' })
@@ -94,7 +97,7 @@ export default function PricingPage() {
         <section id="plan" className={s.terms} aria-label="PROXe plans">
           <article className={s.term}>
             <p className={s.termName}>Up to {num(CORE_ALLOWANCE.leads)} leads a month</p>
-            <p className={s.termPrice}>{inr(coreMonthly)}<small> / month</small></p>
+            <p className={s.termPrice}>{t.months > 1 ? <s className={s.was}>{inr(CORE_PRICE)}</s> : null}{inr(coreMonthly)}<small> / month</small></p>
             <p className={s.termBilled}>
               {t.months === 1 ? 'Billed every month' : `${inr(coreMonthly * t.months)} billed every ${t.months} months`}
             </p>
@@ -110,8 +113,10 @@ export default function PricingPage() {
           </article>
           <article className={s.term} data-rec="true">
             <p className={s.termName}>Up to {num(HIGHER_PLAN.leads)} leads a month</p>
-            <p className={s.termPrice}>{inr(HIGHER_PLAN.price)}<small> / month</small></p>
-            <p className={s.termBilled}>{t.months === 1 ? 'Billed every month' : `Ask the team for the ${t.months}-month price`}</p>
+            <p className={s.termPrice}>{t.months > 1 ? <s className={s.was}>{inr(HIGHER_PLAN.price)}</s> : null}{inr(higherMonthly)}<small> / month</small></p>
+            <p className={s.termBilled}>
+              {t.months === 1 ? 'Billed every month' : `${inr(higherMonthly * t.months)} billed every ${t.months} months`}
+            </p>
             <ul className={s.termList}>
               <li><b>{num(HIGHER_PLAN.leads)}</b> managed leads</li>
               <li><b>{num(HIGHER_PLAN.minutes)}</b> AI voice minutes</li>

@@ -17,14 +17,16 @@ export const CORE_ALLOWANCE = {
 export const CORE_DIALER_MINUTES = 250
 
 /**
- * The 3,000-lead plan (Z, 3 Dec 2026): Rs 27,999 a month, excl. GST. Its name,
- * seats and 3/12-month prices are not decided yet, so the page shows none.
+ * The 3,000-lead plan (Z, 3 Dec 2026): Rs 27,999 a month, excl. GST. Its name
+ * and seats are not decided yet, so the page shows neither.
  */
 export const HIGHER_PLAN = {
   price: 27_999,
   leads: 3_000,
   minutes: 1_000,
   dialer: 1_000,
+  /** Per month on each term: the same 10% and 20% off as Core (Z, 23 Dec 2026). */
+  monthly_by_term: { monthly: 27_999, quarterly: 25_199, yearly: 22_399 },
 } as const
 
 export interface TopUpPack {
