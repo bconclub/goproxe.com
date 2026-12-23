@@ -2,17 +2,18 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { FiArrowRight, FiCheck, FiChevronDown, FiPlusCircle, FiZap } from 'react-icons/fi'
+import { FiArrowRight, FiChevronDown, FiPlusCircle, FiZap } from 'react-icons/fi'
 import { useDeployModal } from '../contexts/DeployModalContext'
 import { track } from '../lib/analytics'
 import { PRICING, TERMS, type BillingTerm } from '../lib/billing/pricing'
 import { CORE_ALLOWANCE, CORE_DIALER_MINUTES, HIGHER_PLAN, TOP_UP_VALID_MONTHS, GST_PERCENT, inr, num } from '../lib/billing/plan'
 import Calculator from './Calculator'
 import Aura from '../onboarding/Aura'
+import { Channels, Features, Sprites } from '../onboarding/sections'
 import '../onboarding/trial.css'
 import CallMeNowButton from '../components/shared/CallMeNowButton'
 import WhatsAppHeaderButton from '../components/shared/WhatsAppHeaderButton'
-import { INCLUDED, HOW, PRICING_FAQ } from './content'
+import { HOW, PRICING_FAQ } from './content'
 import s from './pricing.module.css'
 
 const SEAT_PRICE = PRICING.seat_price.INR / 100
@@ -26,7 +27,7 @@ const TERM_TABS: { term: BillingTerm; name: string; save?: string }[] = [
 ]
 
 export default function PricingPage() {
-  const { openModal, startDeploy, isStartingCheckout } = useDeployModal()
+  const { openModal } = useDeployModal()
   const [term, setTerm] = useState<BillingTerm>('monthly')
   const [showCalc, setShowCalc] = useState(false)
   const t = TERMS[term]
@@ -40,14 +41,10 @@ export default function PricingPage() {
     if (q.has('leads') || q.has('minutes') || window.location.hash === '#topups') setShowCalc(true)
   }, [])
 
-  const deploy = (source: string) => {
-    track('plan_select', { plan: 'core', market: 'inr', location: source })
-    void startDeploy(source)
-  }
-
   return (
     <div className="tp">
       <Aura />
+      <Sprites />
       <header className="site-header">
         <div className="container header-inner">
           <div className="brand-group">
@@ -61,7 +58,7 @@ export default function PricingPage() {
             <a href="#topups" onClick={() => setShowCalc(true)}>Top-ups</a>
             <a href="#faq">Questions</a>
             <WhatsAppHeaderButton location="pricing_page" />
-            <button type="button" className="login" onClick={() => deploy('pricing_page_header')}>Deploy PROXe</button>
+            <Link href="/onboarding" className="login" onClick={() => track('plan_select', { plan: 'core', market: 'inr', location: 'pricing_page_header' })}>Start onboarding</Link>
           </nav>
         </div>
       </header>
@@ -95,9 +92,9 @@ export default function PricingPage() {
               <li><b>{num(CORE_DIALER_MINUTES)}</b> dialer minutes</li>
               <li><b>{CORE_ALLOWANCE.seats}</b> team seats + 1 super admin</li>
             </ul>
-            <button type="button" className={s.ctaPrimary} onClick={() => deploy(`pricing_page_core_${term}`)} disabled={isStartingCheckout}>
-              Deploy PROXe <FiArrowRight size={15} />
-            </button>
+            <Link href={`/onboarding?term=${term}`} className={s.ctaPrimary} onClick={() => track('plan_select', { plan: 'core', term, market: 'inr', location: 'pricing_page_core' })}>
+              Start onboarding <FiArrowRight size={15} />
+            </Link>
           </article>
           <article className={s.term} data-rec="true">
             <p className={s.termName}>Up to {num(HIGHER_PLAN.leads)} leads a month</p>
@@ -121,16 +118,13 @@ export default function PricingPage() {
           <CallMeNowButton source="pricing_page_call" onBookInstead={() => openModal('pricing_page_call')} className={s.ctaCall} />
         </div>
 
-        {/* ── What both plans include ── */}
-        <section className={s.section} aria-labelledby="get">
-          <h2 id="get" className={s.h2}>In both plans</h2>
-          <ul className={s.included}>
-            {INCLUDED.map((f) => (
-              <li key={f}><span className={s.tick}><FiCheck size={12} /></span>{f}</li>
-            ))}
-          </ul>
-        </section>
+        </div>
 
+        {/* ── What both plans include: same blocks as /onboarding ── */}
+        <Channels />
+        <Features />
+
+        <div className={`${s.wrap} ${s.wrapNext}`}>
         {/* ── Top-ups: one small row, the calculator opens on demand (Z, 23 Dec 2026) ── */}
         <section id="topups" className={s.section} aria-label="Top-ups">
           <button type="button" className={s.topupBar} aria-expanded={showCalc} onClick={() => setShowCalc((v) => !v)}>

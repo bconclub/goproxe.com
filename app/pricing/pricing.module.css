@@ -358,3 +358,11 @@
   .page .topupBar { flex-wrap: wrap; gap: 12px; padding: 14px 16px; }
   .page .topupOpen { width: 100%; justify-content: center; padding-top: 10px; border-top: 1px solid var(--line); }
 }
+
+/* The onboarding blocks sit between two halves of the page column. */
+.page .wrap { padding-bottom: 12px; }
+.page .wrapNext { padding-top: 0; padding-bottom: 40px; }
+.page .wrapNext > .section:first-child { margin-top: 0; }
+.page a.ctaPrimary { text-decoration: none; }
+/* Onboarding reorders its sections on phones; pricing keeps them in page order. */
+.page > :global(.section) { order: 0 !important; }
