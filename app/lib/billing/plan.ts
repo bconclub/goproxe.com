@@ -1,5 +1,5 @@
 /**
- * What PROXe Core includes and what the top-up packs cost, as sold on
+ * What the plans include and what the top-up packs cost, as sold on
  * /pricing (source: the "PROXe Plan & Pricing" sheet, Oct 2026).
  *
  * The Core and seat prices themselves live in ./pricing.ts (the checkout
@@ -13,32 +13,45 @@ export const CORE_ALLOWANCE = {
   seats: 2,
 } as const
 
+/** Dialer minutes in Core, as sold on /onboarding. */
+export const CORE_DIALER_MINUTES = 250
+
+/**
+ * The 3,000-lead plan (Z, 3 Dec 2026): Rs 27,999 a month, excl. GST. Its name,
+ * seats and 3/12-month prices are not decided yet, so the page shows none.
+ */
+export const HIGHER_PLAN = {
+  price: 27_999,
+  leads: 3_000,
+  minutes: 1_000,
+  dialer: 1_000,
+} as const
+
 export interface TopUpPack {
   /** Rupees, excl. GST. */
   price: number
-  minutes: number
-  leads: number
+  /** Leads or voice minutes in the pack. */
+  qty: number
 }
 
 /**
- * Each pack is bought as EITHER its minutes OR its leads. Unused packs roll
- * over. Volume-tiered (Oct 2026): the bigger the pack, the cheaper per unit,
- * ₹16.7 → ₹14.3 → ₹12.5 a minute. Leads stay at 4 per minute.
+ * Top-ups are two separate things (Z, 23 Dec 2026): extra leads, and extra
+ * voice minutes. Never "minutes or leads" in one pack, and no per-unit rates
+ * on the page. Lead packs are Z's figures of 23 Dec; voice packs are the
+ * existing sheet (Oct 2026).
  */
-export const TOP_UP_PACKS: TopUpPack[] = [
-  { price: 2_500, minutes: 150, leads: 600 },
-  { price: 5_000, minutes: 350, leads: 1_400 },
-  { price: 10_000, minutes: 800, leads: 3_200 },
+export const LEAD_PACKS: TopUpPack[] = [
+  { price: 2_500, qty: 500 },
+  { price: 5_000, qty: 1_500 },
+  { price: 10_000, qty: 3_000 },
 ]
-
-/** Rupees per unit, to one decimal: 16.7, 4.2. */
-export const perUnit = (p: TopUpPack, unit: 'minutes' | 'leads') => Math.round((p.price / p[unit]) * 10) / 10
-
-/** % saved per unit against the smallest pack. */
-export const savingPct = (p: TopUpPack) => {
-  const base = TOP_UP_PACKS[0].price / TOP_UP_PACKS[0].minutes
-  return Math.round((1 - p.price / p.minutes / base) * 100)
-}
+export const VOICE_PACKS: TopUpPack[] = [
+  { price: 2_500, qty: 150 },
+  { price: 5_000, qty: 350 },
+  { price: 10_000, qty: 800 },
+]
+/** Unused top-up credits stay for this many months (Z, 23 Dec 2026). */
+export const TOP_UP_VALID_MONTHS = 6
 
 export const GST_PERCENT = 18
 

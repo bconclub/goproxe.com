@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { FiCheck, FiCopy } from 'react-icons/fi'
-import { CORE_ALLOWANCE, TOP_UP_PACKS, inr, num, perUnit, type TopUpPack } from '../lib/billing/plan'
+import { LEAD_PACKS, VOICE_PACKS, TOP_UP_VALID_MONTHS, inr, num, type TopUpPack } from '../lib/billing/plan'
 import { track } from '../lib/analytics'
 import s from './pricing.module.css'
 
@@ -10,8 +10,8 @@ import s from './pricing.module.css'
  * Top-up calculator: "I need 250 extra minutes / 1,500 extra leads, what do
  * I buy?" Core is a flat price shown elsewhere; this only prices the extra.
  *
- * Packs are volume-tiered (bigger is cheaper per unit), so the cheapest cover
- * is searched for rather than rounded: every mix of large and medium packs,
+ * Leads and voice minutes are separate packs. The cheapest cover is searched
+ * for rather than rounded: every mix of large and medium packs,
  * topped up with small ones, ranked by price, then fewest packs, then least
  * left over. Inputs sync to the URL (?leads=&minutes=) so a pre-filled link
  * can be sent.
@@ -21,9 +21,10 @@ const MAX = 50_000
 
 type Line = { pack: TopUpPack; qty: number }
 
-function cover(need: number, unit: 'leads' | 'minutes'): Line[] {
+function cover(need: number, packs: TopUpPack[]): Line[] {
   if (need <= 0) return []
-  const [small, mid, big] = [...TOP_UP_PACKS].sort((a, b) => a[unit] - b[unit])
+  const unit = 'qty' as const
+  const [small, mid, big] = [...packs].sort((a, b) => a.qty - b.qty)
   let best: { cost: number; packs: number; spare: number; q: [number, number, number] } | null = null
   for (let b = 0; b <= Math.ceil(need / big[unit]); b++) {
     for (let m = 0; m <= Math.ceil(Math.max(0, need - b * big[unit]) / mid[unit]); m++) {
@@ -47,20 +48,20 @@ const sum = (lines: Line[], f: (l: Line) => number) => lines.reduce((a, l) => a 
 
 function Result({ unit, need, lines }: { unit: 'leads' | 'minutes'; need: number; lines: Line[] }) {
   if (need <= 0) return <p className={s.calcEmpty}>Enter extra {unit} to see the packs.</p>
-  const got = sum(lines, (l) => l.qty * l.pack[unit])
+  const got = sum(lines, (l) => l.qty * l.pack.qty)
   return (
     <>
       <ul className={s.calcLines}>
         {lines.map((l) => (
           <li key={l.pack.price}>
-            <span>{l.qty} × {inr(l.pack.price)} pack <small>{num(l.pack[unit])} {unit} each</small></span>
+            <span>{l.qty} × {inr(l.pack.price)} pack <small>{num(l.pack.qty)} {unit} each</small></span>
             <b>{inr(l.qty * l.pack.price)}</b>
           </li>
         ))}
       </ul>
       <p className={s.calcGot}>
         <FiCheck aria-hidden /> You get <b>{num(got)} {unit}</b>
-        {got > need ? <>, {num(got - need)} more than you need, which rolls over</> : null}
+        {got > need ? <>, {num(got - need)} more than you need, kept for {TOP_UP_VALID_MONTHS} months</> : null}
       </p>
     </>
   )
@@ -85,8 +86,8 @@ export default function Calculator() {
     window.history.replaceState(null, '', `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`)
   }, [leads, minutes])
 
-  const leadLines = cover(leads, 'leads')
-  const minuteLines = cover(minutes, 'minutes')
+  const leadLines = cover(leads, LEAD_PACKS)
+  const minuteLines = cover(minutes, VOICE_PACKS)
   const total = sum(leadLines, (l) => l.qty * l.pack.price) + sum(minuteLines, (l) => l.qty * l.pack.price)
 
   const copyLink = async () => {
@@ -103,7 +104,7 @@ export default function Calculator() {
       <div className={s.calcIn}>
         <h2 id="calc-h" className={s.calcH}>Top-up calculator</h2>
         <p className={s.calcLede}>
-          Need more than the {num(CORE_ALLOWANCE.minutes)} minutes and {num(CORE_ALLOWANCE.leads)} leads in Core? Enter what you need extra and see the packs and the price.
+          Enter the extra leads or voice minutes you need and see the packs and the price.
         </p>
 
         <label className={s.bigField}>
@@ -136,13 +137,13 @@ export default function Calculator() {
         <p className={s.billBig}>{inr(total)}</p>
         <p className={s.billSmall}>
           {total
-            ? [minutes > 0 && `${num(sum(minuteLines, (l) => l.qty * l.pack.minutes))} minutes`, leads > 0 && `${num(sum(leadLines, (l) => l.qty * l.pack.leads))} leads`].filter(Boolean).join(' + ')
+            ? [minutes > 0 && `${num(sum(minuteLines, (l) => l.qty * l.pack.qty))} minutes`, leads > 0 && `${num(sum(leadLines, (l) => l.qty * l.pack.qty))} leads`].filter(Boolean).join(' + ')
             : 'Nothing extra needed'}
         </p>
         <ul className={s.billCovers}>
           <li><FiCheck aria-hidden /> One-time purchase, not a monthly charge</li>
-          <li><FiCheck aria-hidden /> Unused minutes and leads roll over to next month</li>
-          <li><FiCheck aria-hidden /> Bigger packs cost less: down to ₹{perUnit(TOP_UP_PACKS[TOP_UP_PACKS.length - 1], 'minutes')} a minute</li>
+          <li><FiCheck aria-hidden /> Leads and voice minutes are bought separately</li>
+          <li><FiCheck aria-hidden /> Unused credits stay with you for {TOP_UP_VALID_MONTHS} months</li>
         </ul>
         <button type="button" className={s.copyBtn} onClick={copyLink}>
           {copied ? <><FiCheck /> Link copied</> : <><FiCopy /> Copy link to this top-up</>}

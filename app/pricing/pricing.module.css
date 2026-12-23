@@ -288,3 +288,25 @@
 .page .term[data-rec='true'] { border-width: 2px; box-shadow: 0 0 0 4px rgba(200, 244, 91, 0.1), 0 18px 50px -20px rgba(200, 244, 91, 0.55); }
 .page .term[data-rec='true'] .termPrice { color: var(--green); }
 .page .term[data-rec='true'] .termSave { background: var(--green); color: #14102e; }
+
+/* Two plans, and top-ups as two separate rows (Z, 23 Dec 2026). */
+.page .terms { grid-template-columns: repeat(2, 1fr); max-width: 820px; margin-inline: auto; gap: 18px; }
+.page .term { padding: 28px 26px 26px; }
+.page .termName { font-size: 16px; color: var(--label); margin-bottom: 12px; }
+.page .termBilled { margin: 10px 0 0; min-height: 2.9em; line-height: 1.45; }
+.page .termList { list-style: none; margin: 14px 0 22px; padding: 16px 0 0; border-top: 1px solid var(--line); display: grid; gap: 9px; color: var(--fg-2); font-size: 15.5px; }
+.page .termList b { color: var(--fg); font-weight: 800; }
+.page .term[data-rec='true'] .termPrice { color: var(--fg); }
+.page .packGroup + .packGroup { margin-top: 22px; }
+.page .packTitle { margin: 0 0 12px; font-size: 17px; font-weight: 700; }
+.page .packs { gap: 14px; }
+.page .pack { padding: 20px 22px; flex-direction: column; align-items: flex-start; gap: 6px; }
+.page .packQty { margin: 0; color: var(--fg-2); font-size: 16px; }
+.page .packQty strong { color: var(--green); font-size: 30px; font-weight: 800; letter-spacing: -0.05em; margin-right: 4px; }
+.page .packPrice { font-size: 22px; letter-spacing: -0.03em; }
+.page .calc { margin-top: 26px; }
+@media (max-width: 640px) {
+  .page .terms { grid-template-columns: 1fr; }
+  .page .packs { grid-template-columns: 1fr; gap: 10px; }
+  .page .pack { flex-direction: row; align-items: baseline; justify-content: space-between; }
+}

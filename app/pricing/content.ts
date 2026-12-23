@@ -1,7 +1,7 @@
 // Copy for /pricing. A plain module (not 'use client') so the server page can
 // build the FAQ JSON-LD from the same list the page renders.
 import { PRICING } from '../lib/billing/pricing'
-import { CORE_ALLOWANCE, GST_PERCENT, inr, num } from '../lib/billing/plan'
+import { CORE_ALLOWANCE, HIGHER_PLAN, TOP_UP_VALID_MONTHS, GST_PERCENT, inr, num } from '../lib/billing/plan'
 
 const SEAT_PRICE = PRICING.seat_price.INR / 100
 
@@ -16,7 +16,7 @@ export const INCLUDED = [
 ]
 
 export const HOW = [
-  { t: 'Monthly reset.', d: 'Your included minutes and leads renew every month. Unused top-ups roll over to the next month.' },
+  { t: 'Monthly reset.', d: `Your included minutes and leads renew every month. Unused top-ups stay for ${TOP_UP_VALID_MONTHS} months.` },
   { t: 'Pay only for answered calls.', d: 'Unanswered or failed calls are free.' },
   { t: 'No lead is missed.', d: 'If you run out, PROXe still replies to every lead by text. Only calls pause until you add a pack.' },
   { t: 'WhatsApp fees are separate.', d: 'Meta bills them directly to your Meta Business account.' },
@@ -29,7 +29,7 @@ export const PRICING_FAQ: { q: string; a: string }[] = [
   },
   {
     q: 'What uses voice minutes?',
-    a: `AI calls to your leads, reminder calls before appointments, and the voice assistant on your dashboard. Core includes ${num(CORE_ALLOWANCE.minutes)} minutes a month. Only answered calls count: unanswered or failed calls are free.`,
+    a: `AI calls to your leads, reminder calls before appointments, and the voice assistant on your dashboard. The 1,000-lead plan includes ${num(CORE_ALLOWANCE.minutes)} minutes a month and the 3,000-lead plan ${num(HIGHER_PLAN.minutes)}. Only answered calls count: unanswered or failed calls are free.`,
   },
   {
     q: 'What happens when I run out?',
@@ -37,7 +37,7 @@ export const PRICING_FAQ: { q: string; a: string }[] = [
   },
   {
     q: 'How do top-up packs work?',
-    a: 'Each pack is bought as either minutes or leads, your choice at purchase. Bigger packs cost less per minute and per lead. Top-ups never expire at month end: anything unused rolls over, so your pool of extra minutes and leads keeps building.',
+    a: `Extra leads and extra voice minutes are separate packs, so you buy only what you ran short of. Top-ups do not vanish at month end: anything unused stays with you for ${TOP_UP_VALID_MONTHS} months.`,
   },
   {
     q: 'Are WhatsApp charges included?',
@@ -49,10 +49,10 @@ export const PRICING_FAQ: { q: string; a: string }[] = [
   },
   {
     q: 'Can I add team members?',
-    a: `Core includes ${CORE_ALLOWANCE.seats} seats. Add more anytime at ${inr(SEAT_PRICE)} per seat per month.`,
+    a: `The 1,000-lead plan includes ${CORE_ALLOWANCE.seats} seats. Add more anytime at ${inr(SEAT_PRICE)} per seat per month.`,
   },
   {
-    q: 'When should I move to Scale?',
-    a: 'If you are buying top-ups every month or running several locations, Scale prices your volume up front, with dedicated onboarding and support.',
+    q: 'When should I move to the 3,000-lead plan?',
+    a: `If you get well over 1,000 leads most months, the 3,000-lead plan at ${inr(HIGHER_PLAN.price)} a month covers ${num(HIGHER_PLAN.leads)} leads with ${num(HIGHER_PLAN.minutes)} AI voice minutes and ${num(HIGHER_PLAN.dialer)} dialer minutes. Beyond that, or across several locations, Scale prices your volume up front.`,
   },
 ]
