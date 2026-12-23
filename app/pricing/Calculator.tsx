@@ -17,7 +17,9 @@ import s from './pricing.module.css'
  * can be sent.
  */
 
-const MAX = 50_000
+// Past these, the 3,000-lead plan is the better buy, so the sliders stop here (Z, 23 Dec 2026).
+const MAX_LEADS = 3_000
+const MAX_MINUTES = 1_000
 
 type Line = { pack: TopUpPack; qty: number }
 
@@ -43,7 +45,18 @@ function cover(need: number, packs: TopUpPack[]): Line[] {
     .map(([pack, qty]) => ({ pack, qty }))
 }
 
-const clamp = (n: number) => Math.max(0, Math.min(MAX, Math.round(n || 0)))
+const clamp = (n: number, max: number) => Math.max(0, Math.min(max, Math.round(n || 0)))
+
+function Slider({ value, max, step, unit, label, onChange }: { value: number; max: number; step: number; unit: string; label: string; onChange: (n: number) => void }) {
+  return (
+    <div className={s.slider}>
+      <input type="range" className={s.range} min={0} max={max} step={step} value={Math.min(value, max)}
+        style={{ ['--fill' as string]: `${(Math.min(value, max) / max) * 100}%` }}
+        onChange={(e) => onChange(Number(e.target.value))} aria-label={label} />
+      <div className={s.sliderEnds}><span>0</span><span>{num(max / 2)}</span><span>{num(max)} {unit}</span></div>
+    </div>
+  )
+}
 const sum = (lines: Line[], f: (l: Line) => number) => lines.reduce((a, l) => a + f(l), 0)
 
 function Result({ unit, need, lines }: { unit: 'leads' | 'minutes'; need: number; lines: Line[] }) {
@@ -74,8 +87,8 @@ export default function Calculator() {
 
   useEffect(() => {
     const q = new URLSearchParams(window.location.search)
-    if (q.has('leads')) setLeads(clamp(Number(q.get('leads'))))
-    if (q.has('minutes')) setMinutes(clamp(Number(q.get('minutes'))))
+    if (q.has('leads')) setLeads(clamp(Number(q.get('leads')), MAX_LEADS))
+    if (q.has('minutes')) setMinutes(clamp(Number(q.get('minutes')), MAX_MINUTES))
   }, [])
 
   useEffect(() => {
@@ -110,26 +123,25 @@ export default function Calculator() {
         <label className={s.bigField}>
           <span>Extra voice minutes</span>
           <div className={s.bigInput}>
-            <input type="number" inputMode="numeric" min={0} max={MAX} step={25} value={minutes || ''} placeholder="0"
-              onChange={(e) => setMinutes(clamp(Number(e.target.value)))} />
+            <input type="number" inputMode="numeric" min={0} max={MAX_MINUTES} step={50} value={minutes || ''} placeholder="0"
+              onChange={(e) => setMinutes(clamp(Number(e.target.value), MAX_MINUTES))} />
             <small>minutes</small>
           </div>
-          <input type="range" className={s.range} min={0} max={2_000} step={25} value={Math.min(minutes, 2_000)}
-            onChange={(e) => setMinutes(Number(e.target.value))} aria-label="Extra voice minutes slider" />
+          <Slider value={minutes} max={MAX_MINUTES} step={50} unit="minutes" label="Extra voice minutes slider" onChange={setMinutes} />
         </label>
         <Result unit="minutes" need={minutes} lines={minuteLines} />
 
         <label className={s.bigField}>
           <span>Extra leads</span>
           <div className={s.bigInput}>
-            <input type="number" inputMode="numeric" min={0} max={MAX} step={50} value={leads || ''} placeholder="0"
-              onChange={(e) => setLeads(clamp(Number(e.target.value)))} />
+            <input type="number" inputMode="numeric" min={0} max={MAX_LEADS} step={100} value={leads || ''} placeholder="0"
+              onChange={(e) => setLeads(clamp(Number(e.target.value), MAX_LEADS))} />
             <small>leads</small>
           </div>
-          <input type="range" className={s.range} min={0} max={8_000} step={100} value={Math.min(leads, 8_000)}
-            onChange={(e) => setLeads(Number(e.target.value))} aria-label="Extra leads slider" />
+          <Slider value={leads} max={MAX_LEADS} step={100} unit="leads" label="Extra leads slider" onChange={setLeads} />
         </label>
         <Result unit="leads" need={leads} lines={leadLines} />
+        {leads >= 2_000 ? <p className={s.calcHint}>Getting this many extra leads every month? The 3,000-lead plan also gives you 1,000 AI voice minutes and 1,000 dialer minutes.</p> : null}
       </div>
 
       <div className={s.bill} aria-live="polite">

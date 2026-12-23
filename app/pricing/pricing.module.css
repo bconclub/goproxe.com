@@ -310,3 +310,25 @@
   .page .packs { grid-template-columns: 1fr; gap: 10px; }
   .page .pack { flex-direction: row; align-items: baseline; justify-content: space-between; }
 }
+
+/* Term switch above the two plans, and a proper slider (Z, 23 Dec 2026). */
+.page .termTabs { display: flex; justify-content: center; gap: 4px; width: fit-content; margin: 0 auto 26px; padding: 5px; border-radius: 999px; background: var(--tile); border: 1px solid var(--line); }
+.page .termTabs button { display: inline-flex; align-items: center; gap: 8px; border: 0; background: transparent; color: var(--fg-2); font: inherit; font-size: 15px; font-weight: 700; padding: 9px 18px; border-radius: 999px; cursor: pointer; }
+.page .termTabs button small { font-size: 11.5px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: rgba(200, 244, 91, 0.16); color: var(--green); }
+.page .termTabs button[aria-pressed='true'] { background: var(--fg); color: #14102e; }
+.page .termTabs button[aria-pressed='true'] small { background: #14102e; color: var(--green); }
+.page .termTabs button:focus-visible { outline: 2px solid var(--label); outline-offset: 2px; }
+.page .termBilled { min-height: 1.5em; }
+.page .slider { display: grid; gap: 8px; }
+.page .range { -webkit-appearance: none; appearance: none; width: 100%; height: 28px; margin: 0; background: transparent; cursor: pointer; }
+.page .range::-webkit-slider-runnable-track { height: 8px; border-radius: 999px; background: linear-gradient(to right, var(--green) var(--fill, 0%), rgba(196, 181, 253, 0.22) var(--fill, 0%)); }
+.page .range::-moz-range-track { height: 8px; border-radius: 999px; background: rgba(196, 181, 253, 0.22); }
+.page .range::-moz-range-progress { height: 8px; border-radius: 999px; background: var(--green); }
+.page .range::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -8px; border-radius: 50%; background: #fff; border: 4px solid var(--green); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); }
+.page .range::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 4px solid var(--green); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); }
+.page .sliderEnds { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--fg-3); font-variant-numeric: tabular-nums; }
+.page .calcHint { margin: -12px 0 0; padding: 10px 14px; border-radius: 12px; font-size: 14px; line-height: 1.5; color: var(--fg-2); background: rgba(200, 244, 91, 0.07); border: 1px solid rgba(200, 244, 91, 0.3); }
+@media (max-width: 640px) {
+  .page .termTabs { width: 100%; }
+  .page .termTabs button { flex: 1; justify-content: center; flex-direction: column; gap: 3px; padding: 8px 6px; font-size: 14px; }
+}
