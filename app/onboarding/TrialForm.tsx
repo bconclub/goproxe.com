@@ -36,7 +36,6 @@ type Field = 'name' | 'business' | 'email' | 'phone' | 'street' | 'city' | 'stat
 
 export default function TrialForm() {
   const [term, setTerm] = useState<BillingTerm>('monthly')
-  const [showPlans, setShowPlans] = useState(false)
   const [f, setF] = useState<Record<Field, string>>({
     name: '', business: '', email: '', phone: '', street: '', city: '', state: '', pin: '',
   })
@@ -151,10 +150,6 @@ export default function TrialForm() {
                 Start your {TRIAL_DAYS}-day <span>free trial</span>
               </h1>
               <p>Get 1,000 managed leads, AI voice and dialer minutes, and every channel in one inbox. Free until {dayEight()}, cancel anytime before.</p>
-              <button type="button" className="more" onClick={() => setShowPlans((v) => !v)} aria-expanded={showPlans}>
-                {showPlans ? 'Hide plan options' : 'See 3-month and 12-month options'}
-              </button>
-              {showPlans ? (
                 <div className="plans" role="radiogroup" aria-label="Choose your plan">
                   {PLANS.map((p) => (
                     <button key={p.term} type="button" role="radio" aria-checked={p.term === term} className={`plan${p.term === term ? ' on' : ''}${p.recommended ? ' rec' : ''}`} onClick={() => setTerm(p.term)}>
@@ -174,7 +169,6 @@ export default function TrialForm() {
                     </button>
                   ))}
                 </div>
-              ) : null}
               <div className="trust-row">
                 <span className="trust-item">
                   <svg className="line-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-lock" /></svg>

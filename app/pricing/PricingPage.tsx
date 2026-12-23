@@ -2,33 +2,36 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { FiArrowRight, FiCheck, FiPhone, FiRefreshCw, FiMessageSquare, FiUsers, FiZap } from 'react-icons/fi'
+import { FiArrowRight, FiCheck, FiRefreshCw, FiZap } from 'react-icons/fi'
 import { useDeployModal } from '../contexts/DeployModalContext'
 import { track } from '../lib/analytics'
-import { PRICING } from '../lib/billing/pricing'
+import { PRICING, TERMS, type BillingTerm } from '../lib/billing/pricing'
 import { CORE_ALLOWANCE, TOP_UP_PACKS, GST_PERCENT, inr, num, perUnit, savingPct } from '../lib/billing/plan'
 import Calculator from './Calculator'
+import Aura from '../onboarding/Aura'
+import '../onboarding/trial.css'
 import CallMeNowButton from '../components/shared/CallMeNowButton'
 import WhatsAppHeaderButton from '../components/shared/WhatsAppHeaderButton'
 import { INCLUDED, HOW, PRICING_FAQ } from './content'
 import s from './pricing.module.css'
 
-const CORE_PRICE = PRICING.core_price.INR / 100
 const SEAT_PRICE = PRICING.seat_price.INR / 100
 
 type PackKind = 'minutes' | 'leads'
 
+// Same three terms as /onboarding.
+const PLANS: { term: BillingTerm; name: string; save?: string; recommended?: boolean }[] = [
+  { term: 'monthly', name: 'Monthly' },
+  { term: 'quarterly', name: '3 months', save: 'Save 10%', recommended: true },
+  { term: 'yearly', name: '12 months', save: 'Save 20%' },
+]
+
 export default function PricingPage() {
   const { openModal, startDeploy, isStartingCheckout } = useDeployModal()
-  const [scrolled, setScrolled] = useState(false)
   const [kind, setKind] = useState<PackKind>('minutes')
 
   useEffect(() => {
     track('pricing_view', { market: 'inr', location: 'pricing_page' })
-    const onScroll = () => setScrolled(window.scrollY > 40)
-    onScroll()
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
   const deploy = (source: string) => {
@@ -37,68 +40,68 @@ export default function PricingPage() {
   }
 
   return (
-    <main className={s.page}>
-      <div className="proxe-float-header" data-scrolled={scrolled ? 'true' : 'false'}>
-        <Link href="/" className="proxe-float-logo" aria-label="PROXe home">
-          <img src="/proxe/brand/proxe-logo-white.webp" alt="PROXe" className="proxe-nav-logo-full proxe-nav-logo--light" />
-          <img src="/proxe/brand/proxe-icon-white.webp" alt="" aria-hidden="true" className="proxe-nav-logo-icon" />
-        </Link>
-        <div className="proxe-float-actions">
-          <WhatsAppHeaderButton location="pricing_page" />
-          <button type="button" className="proxe-float-cta" onClick={() => deploy('pricing_page_header')}>
-            <span className="proxe-float-cta-full">Deploy PROXe</span>
-            <span className="proxe-float-cta-short" aria-hidden="true">Deploy</span>
-          </button>
+    <div className="tp">
+      <Aura />
+      <header className="site-header">
+        <div className="container header-inner">
+          <div className="brand-group">
+            <Link href="/" className="wordmark" aria-label="PROXe home">
+              <img src="/proxe/brand/proxe-logo-white.webp" alt="PROXe" width={711} height={152} />
+            </Link>
+            <span className="brand-description">AI for Lead Management</span>
+          </div>
+          <nav className="navigation" aria-label="Pricing navigation">
+            <a href="#plan">Plans</a>
+            <a href="#topups">Top-ups</a>
+            <a href="#faq">Questions</a>
+            <WhatsAppHeaderButton location="pricing_page" />
+            <button type="button" className="login" onClick={() => deploy('pricing_page_header')}>Deploy PROXe</button>
+          </nav>
         </div>
-      </div>
+      </header>
 
-      <div className={s.wrap}>
+      <main className={s.page}>
+        <div className={s.wrap}>
         {/* ── Hero ── */}
         <header className={s.hero}>
-          <p className={s.eyebrow}>Plan &amp; pricing</p>
-          <h1 className={s.h1}>One plan. Every lead answered.</h1>
+          <h1 className={s.h1}>One plan. <span>Every lead answered.</span></h1>
           <p className={s.lede}>
-            {inr(CORE_PRICE)} a month for {num(CORE_ALLOWANCE.leads)} leads, {num(CORE_ALLOWANCE.minutes)} voice minutes and {CORE_ALLOWANCE.seats} seats. Need more? Add packs that roll over.
+            Everything PROXe does is in Core. Pick how you pay: the longer the term, the lower the monthly price.
           </p>
         </header>
 
-        {/* ── Core plan ── */}
-        <section id="plan" className={s.coreRow} aria-label="PROXe Core">
-          <article className={s.coreCard}>
-            <p className={s.tier}>PROXe Core</p>
-            <p className={s.price}>{inr(CORE_PRICE)}</p>
-            <p className={s.per}>per month</p>
-            <hr className={s.rule} />
-            <p className={s.coreBlurb}>Every lead answered, qualified and followed up, on voice and text.</p>
-            <button type="button" className={s.ctaPrimary} onClick={() => deploy('pricing_page_core')} disabled={isStartingCheckout}>
-              {isStartingCheckout ? 'Opening checkout…' : <>Deploy PROXe <FiArrowRight size={15} /></>}
-            </button>
-            <CallMeNowButton source="pricing_page_call" onBookInstead={() => openModal('pricing_page_call')} className={s.ctaCall} />
-          </article>
-
-          <div className={s.stat}>
-            <FiPhone className={s.statIco} aria-hidden />
-            <p className={s.statNum}>{num(CORE_ALLOWANCE.minutes)}</p>
-            <p className={s.statLabel}>voice minutes</p>
-            <p className={s.statText}>AI calls, reminder calls and the voice assistant on your dashboard.</p>
-          </div>
-          <div className={s.stat}>
-            <FiMessageSquare className={s.statIco} aria-hidden />
-            <p className={s.statNum}>{num(CORE_ALLOWANCE.leads)}</p>
-            <p className={s.statLabel}>leads managed</p>
-            <p className={s.statText}>Every contact PROXe handles in the month on WhatsApp, web chat and Instagram.</p>
-          </div>
-          <div className={s.stat}>
-            <FiUsers className={s.statIco} aria-hidden />
-            <p className={s.statNum}>{CORE_ALLOWANCE.seats}</p>
-            <p className={s.statLabel}>team seats</p>
-            <p className={s.statText}>Add more anytime at {inr(SEAT_PRICE)} per seat per month.</p>
-          </div>
+        {/* ── Plans: the same Core, three terms ── */}
+        <section id="plan" className={s.terms} aria-label="PROXe Core plans">
+          {PLANS.map((p) => {
+            const t = TERMS[p.term]
+            const monthly = t.core_monthly_inr / 100
+            return (
+              <article key={p.term} className={s.term} data-rec={p.recommended ? 'true' : undefined}>
+                {p.recommended ? <span className={s.termTag}>Recommended</span> : null}
+                <p className={s.termName}>{p.name}{p.save ? <span className={s.termSave}>{p.save}</span> : null}</p>
+                <p className={s.termPrice}>{inr(monthly)}<small> / month</small></p>
+                <p className={s.termBilled}>{t.months === 1 ? 'Billed every month' : `${inr(monthly * t.months)} billed every ${t.months} months`} + GST</p>
+                <button type="button" className={p.recommended ? s.ctaPrimary : s.ctaGhost} onClick={() => deploy(`pricing_page_${p.term}`)} disabled={isStartingCheckout}>
+                  Deploy PROXe <FiArrowRight size={15} />
+                </button>
+              </article>
+            )
+          })}
         </section>
+        <div className={s.termsNote}>
+          <span>Every plan includes everything below.</span>
+          <CallMeNowButton source="pricing_page_call" onBookInstead={() => openModal('pricing_page_call')} className={s.ctaCall} />
+        </div>
 
-        {/* ── Included ── */}
-        <section className={s.section}>
-          <h2 className={s.h2}>Everything in Core</h2>
+        {/* ── What every plan includes ── */}
+        <section className={s.section} aria-labelledby="get">
+          <h2 id="get" className={s.h2}>What you get every month</h2>
+          <dl className="metric-grid">
+            <div className="metric"><dt>{num(CORE_ALLOWANCE.leads)}</dt><dd>Managed leads</dd></div>
+            <div className="metric"><dt>{num(CORE_ALLOWANCE.minutes)}</dt><dd>AI voice minutes</dd></div>
+            <div className="metric"><dt>250</dt><dd>Dialer minutes</dd></div>
+            <div className="metric"><dt>{CORE_ALLOWANCE.seats}</dt><dd>Team seats +<br />1 super admin</dd></div>
+          </dl>
           <ul className={s.included}>
             {INCLUDED.map((f) => (
               <li key={f}><span className={s.tick}><FiCheck size={12} /></span>{f}</li>
@@ -107,9 +110,9 @@ export default function PricingPage() {
         </section>
 
         {/* ── Top-ups ── */}
-        <section className={s.section} aria-labelledby="topups">
+        <section id="topups" className={s.section} aria-labelledby="topups-h">
           <div className={s.sectionHead}>
-            <h2 id="topups" className={s.h2}>Top-up packs: bigger packs cost less</h2>
+            <h2 id="topups-h" className={s.h2}>Need more? Add a top-up pack</h2>
             <div className={s.toggle} role="group" aria-label="Show packs as">
               <button type="button" aria-pressed={kind === 'minutes'} onClick={() => setKind('minutes')}>Minutes</button>
               <button type="button" aria-pressed={kind === 'leads'} onClick={() => setKind('leads')}>Leads</button>
@@ -161,7 +164,7 @@ export default function PricingPage() {
         <section className={s.scale}>
           <div>
             <p className={s.tier}><FiZap aria-hidden /> PROXe Scale</p>
-            <h2 className={s.h2}>Need more every month?</h2>
+            <h3 className={s.scaleH}>Need more every month?</h3>
             <p className={s.scaleText}>Move to the Scale plan, priced for your volume. For multi-location teams and anyone topping up every month: volume rates, unlimited seats, priority onboarding and custom integrations.</p>
           </div>
           <button type="button" className={s.ctaGhost} onClick={() => { track('plan_select', { plan: 'scale', market: 'inr', location: 'pricing_page' }); openModal('pricing_page_scale') }}>
@@ -170,8 +173,8 @@ export default function PricingPage() {
         </section>
 
         {/* ── FAQ ── */}
-        <section className={s.section} aria-labelledby="faq">
-          <h2 id="faq" className={s.h2}>Pricing questions</h2>
+        <section id="faq" className={s.section} aria-labelledby="faq-h">
+          <h2 id="faq-h" className={s.h2}>Pricing questions</h2>
           <div className={s.faq}>
             {PRICING_FAQ.map((f) => (
               <details key={f.q}>
@@ -182,11 +185,21 @@ export default function PricingPage() {
           </div>
         </section>
 
-        <footer className={s.foot}>
-          <Link href="/">goproxe.com</Link>
-          <span>All prices in INR, exclusive of {GST_PERCENT}% GST</span>
-        </footer>
-      </div>
-    </main>
+        <p className={s.gstNote}>All prices in INR, exclusive of {GST_PERCENT}% GST.</p>
+        </div>
+      </main>
+
+      <footer className="site-footer">
+        <div className="container footer-inner">
+          <Link href="/" className="wordmark" aria-label="PROXe home">
+            <img src="/proxe/brand/proxe-logo-white.webp" alt="PROXe" width={711} height={152} />
+          </Link>
+          <p>© 2026 PROXe. All rights reserved.</p>
+          <div>
+            <a href="/privacy-policy">Privacy</a> · <a href="/terms">Terms</a>
+          </div>
+        </div>
+      </footer>
+    </div>
   )
 }

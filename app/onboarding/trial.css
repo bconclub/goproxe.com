@@ -808,3 +808,34 @@
 /* Real PROXe logo in place of the typed wordmark (Z, 11 Dec 2026). */
 .tp .wordmark img { display: block; height: 26px; width: auto; }
 .tp .footer-inner .wordmark img { height: 22px; }
+
+/* Tighter page (Z, 23 Dec 2026): narrower column, less air between sections,
+   numbers and logos pulled in from the edges, plans always on show. */
+.tp { --container: 1040px; }
+.tp .section { padding-block: 52px; }
+.tp .section-title { margin-bottom: 32px; }
+.tp .signup.signup-top { padding: 44px 0 52px; }
+.tp .signup-grid { gap: 56px; }
+.tp .signup-recap > p { margin-top: 16px; font-size: 17px; }
+.tp .plans { margin-top: 22px; }
+.tp .trust-row { margin-top: 24px; }
+.tp .film { padding: 28px 0 52px; }
+.tp .film-frame { margin-top: 0; width: min(100%, 340px); }
+.tp .metrics, .tp .channels { padding-block: 44px; }
+.tp .metrics .section-title { margin-bottom: 30px; }
+.tp .metric-grid { max-width: 820px; margin-inline: auto; }
+.tp .metric, .tp .metric:first-child, .tp .metric:last-child { padding: 0 12px; text-align: center; }
+.tp .metric dt { font-size: clamp(40px, 4.4vw, 58px); }
+.tp .metric dd { font-size: 15.5px; }
+.tp .logo-wall { max-width: 820px; margin-inline: auto; row-gap: 26px; }
+.tp .features { padding-top: 44px; padding-bottom: 68px; }
+.tp .feature-grid { gap: 34px 32px; }
+.tp .feature h3 { font-size: 18px; }
+.tp .navigation button.login { background: none; color: inherit; font-size: 14px; }
+@media (max-width: 640px) {
+    .tp .section { padding-block: 36px; }
+    .tp .signup.signup-top { padding: 24px 0 36px; }
+    .tp .metric, .tp .metric:first-child, .tp .metric:last-child { padding: 0 6px; }
+    .tp .metric:nth-child(odd) { border-left: 0; }
+    .tp .metric dt { font-size: 42px; }
+}
