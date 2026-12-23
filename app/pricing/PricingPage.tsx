@@ -72,7 +72,7 @@ export default function PricingPage() {
         <div className={s.wrap}>
         {/* ── Hero ── */}
         <header className={s.hero}>
-          <h1 className={s.h1}>Two plans. <span>Every lead answered.</span></h1>
+          <h1 className={s.h1}>Two plans. <span>Every lead handled.</span></h1>
           <p className={s.lede}>Pick by how many leads you get in a month. Both plans do everything PROXe does.</p>
         </header>
 
