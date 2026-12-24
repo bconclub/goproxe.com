@@ -131,16 +131,32 @@ export function parseTerm(raw: unknown): BillingTerm {
   return raw === 'quarterly' || raw === 'yearly' ? raw : 'monthly'
 }
 
-/** One INR charge for a whole term. Monthly is exactly `quote()`. */
-export function termQuote(input: { seats: number; term: BillingTerm; tax_mode: TaxMode }): Quote & { term: BillingTerm; months: number } {
+/** Most a client's own phone numbers may add per month, paise before GST. */
+export const MAX_LINE_MONTHLY_MINOR = 1_000_000
+
+/**
+ * Rent for the client's own phone numbers, paise a month before GST, as the
+ * dashboard's Billing page sends it. Whole ₹100 steps from 0 to the cap; null
+ * for anything else, so a bad amount is refused and never quietly dropped.
+ */
+export function parseLineMonthly(raw: unknown): number | null {
+  if (raw === undefined || raw === null) return 0
+  return typeof raw === 'number' && Number.isInteger(raw) && raw >= 0 && raw <= MAX_LINE_MONTHLY_MINOR && raw % 10_000 === 0 ? raw : null
+}
+
+/**
+ * One INR charge for a whole term. Monthly with no phone number is exactly
+ * `quote()`. Phone number rent is per month at list price, no term discount.
+ */
+export function termQuote(input: { seats: number; term: BillingTerm; tax_mode: TaxMode; line_monthly?: number }): Quote & { term: BillingTerm; months: number; line_total: number } {
   const q = quote({ seats: input.seats, currency: 'INR', tax_mode: input.tax_mode })
   const t = TERMS[input.term]
-  if (input.term === 'monthly') return { ...q, term: 'monthly', months: 1 }
+  const line_total = (input.line_monthly ?? 0) * t.months
   const base = t.core_monthly_inr * t.months
   const seat_total = q.seat_total * t.months
-  const subtotal = base + seat_total
+  const subtotal = base + seat_total + line_total
   const tax = applyBp(subtotal, q.tax_rate_bp)
-  return { ...q, base, seat_total, subtotal, tax, grand_total: subtotal + tax, term: input.term, months: t.months }
+  return { ...q, base, seat_total, subtotal, tax, grand_total: subtotal + tax, term: input.term, months: t.months, line_total }
 }
 
 /**

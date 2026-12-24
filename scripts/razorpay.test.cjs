@@ -161,6 +161,7 @@ const pay = (status, extra = {}) => ({ id: 'pay_' + status, amount: 1179882, cur
       'next/server': N,
       '../../lib/razorpay': razorpay,
       '../../lib/billing/pricing': pricing,
+      '../../lib/billing/bank': load('app/lib/billing/bank.ts', { '../razorpay': razorpay }),
       '../../lib/leadsSupabase': { markCheckoutStarted: async (i) => { calls.push({ started: i }) } },
       '../../lib/dodo': {
         INCLUDED_SEATS: 2, getCoreProductId: () => 'pdt_core', getSeatProductId: () => 'adn_seat', getBillingCurrency: () => undefined,
@@ -181,7 +182,7 @@ const pay = (status, extra = {}) => ({ id: 'pay_' + status, amount: 1179882, cur
   await check('checkout: Razorpay env set, INR makes a plan for subtotal + 18% and returns short_url', async () => {
     const calls = []; const { post, dodoCalls } = checkout(KEYS, calls)
     const r = await (await post({ market: 'inr', seats: 4, email: 'buyer@example.com', name: 'Asha Rao', phone: '9876543210', brandName: 'Asha Clinic', gstin: '29AABCU9603R1ZM', source: 'dashboard' })).json()
-    assert.deepEqual(Object.keys(r).sort(), ['checkoutUrl', 'ok', 'provider', 'sessionId', 'subscriptionId'])
+    assert.deepEqual(Object.keys(r).sort(), ['checkoutUrl', 'lineMonthlyMinor', 'ok', 'provider', 'sessionId', 'startAt', 'subscriptionId'])
     assert.equal(r.ok, true); assert.equal(r.checkoutUrl, 'https://rzp.io/i/unit'); assert.equal(r.provider, 'razorpay')
     assert.equal(dodoCalls.length, 0)
     const [plan, sub] = calls.filter((c) => c.url)
@@ -205,7 +206,7 @@ const pay = (status, extra = {}) => ({ id: 'pay_' + status, amount: 1179882, cur
     const dodoCalls = []
     const razorpay = rzp(KEYS, async () => Response.json({ error: { code: 'SERVER_ERROR', description: 'down' } }, { status: 500 }))
     const route = load('app/api/checkout/route.ts', {
-      'next/server': N, '../../lib/razorpay': razorpay, '../../lib/billing/pricing': pricing,
+      'next/server': N, '../../lib/razorpay': razorpay, '../../lib/billing/pricing': pricing,  '../../lib/billing/bank': load('app/lib/billing/bank.ts', { '../razorpay': razorpay }),
       '../../lib/leadsSupabase': { markCheckoutStarted: async () => {} },
       '../../lib/dodo': { INCLUDED_SEATS: 2, getDodoClient: () => { dodoCalls.push(1); return null }, getCoreProductId: () => null, getSeatProductId: () => null, getBillingCurrency: () => undefined, getSiteUrl: () => '' },
     })
@@ -365,7 +366,7 @@ const pay = (status, extra = {}) => ({ id: 'pay_' + status, amount: 1179882, cur
       if (u.includes('/orders/order_1/payments')) return Response.json({ items: [pay('captured')] })
       return Response.json({}, { status: 404 })
     })
-    const route = load('app/api/billing/status/route.ts', {
+    const route = load('app/api/billing/status/route.ts', { '../../../lib/billing/bank': { loadMandate: async () => { throw Error('not a bank plan') }, buildBankStatus: () => ({}) },
       'next/server': { NextResponse: Object.assign(function (b, i) { return new Response(b, i) }, { json: (b, i) => Response.json(b, i) }) },
       '../../../lib/razorpay': razorpay,
       '../../../lib/dodo': { getDodoClient: () => dodoClient, getSiteUrl: () => 'https://goproxe.com' },

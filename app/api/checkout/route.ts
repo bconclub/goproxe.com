@@ -10,7 +10,7 @@ import {
 } from '../../lib/dodo'
 import { markCheckoutStarted } from '../../lib/leadsSupabase'
 import { razorpayConfigured, createPlan, createSubscription, cleanNotes } from '../../lib/razorpay'
-import { formatMoney, parseTerm, termQuote, TERMS } from '../../lib/billing/pricing'
+import { formatMoney, parseLineMonthly, parseTerm, termQuote, TERMS } from '../../lib/billing/pricing'
 import { needsBankTier, createBankMandate } from '../../lib/billing/bank'
 
 /**
@@ -100,6 +100,11 @@ interface CheckoutPayload {
    * ₹15,000 once and stays there, Z 17 Dec 2026). Dashboard Billing only.
    */
   bankTier?: boolean
+  /**
+   * Monthly rent of the client's own phone numbers, paise before GST (Z, 24 Dec
+   * 2026). Dashboard Billing only; echoed back so it can check it was charged.
+   */
+  lineMonthlyMinor?: number
 }
 
 /** Free-trial length for /onboarding checkouts. */
@@ -346,7 +351,11 @@ export async function POST(request: Request) {
 async function razorpayCheckout(body: CheckoutPayload) {
   const requestedSeats = Number.isFinite(body.seats) ? Math.floor(Number(body.seats)) : INCLUDED_SEATS
   const term = parseTerm(body.term)
-  const q = termQuote({ seats: requestedSeats, term, tax_mode: 'gst' })
+  const lineMonthly = parseLineMonthly(body.lineMonthlyMinor)
+  if (lineMonthly === null || (lineMonthly > 0 && !body.source?.trim().startsWith('dashboard_billing'))) {
+    return NextResponse.json({ ok: false, reason: 'bad_line_amount' }, { status: 400 })
+  }
+  const q = termQuote({ seats: requestedSeats, term, tax_mode: 'gst', line_monthly: lineMonthly })
   const startAt = parseStartAt(body.startAt)
   if (startAt === 'bad' || (startAt && body.trial === true)) return NextResponse.json({ ok: false, reason: 'bad_start_date' }, { status: 400 })
 
@@ -362,15 +371,17 @@ async function razorpayCheckout(body: CheckoutPayload) {
   const firstChargeAt = trial ? Math.floor(Date.now() / 1000) + TRIAL_DAYS * 86400 : null
   const firstChargeDay = firstChargeAt ? new Date(firstChargeAt * 1000).toISOString().slice(0, 10) : null
 
-  const planName =
-    q.billable_seats > 0
-      ? `PROXe Core + ${q.billable_seats} extra seat${q.billable_seats === 1 ? '' : 's'}`
-      : 'PROXe Core'
+  const planName = [
+    'PROXe Core',
+    q.billable_seats > 0 ? `${q.billable_seats} extra seat${q.billable_seats === 1 ? '' : 's'}` : null,
+    lineMonthly > 0 ? 'phone number' : null,
+  ].filter(Boolean).join(' + ')
   const termName = term === 'monthly' ? planName : `${planName} (${term === 'yearly' ? 'yearly' : '3 months'})`
   const notes = cleanNotes({
     // Razorpay keeps at most 15 notes, and cleanNotes drops whatever comes after
-    // the 15th; on a trial `months` (implied by term) makes room for the trial keys.
-    ...(term === 'monthly' ? {} : trial ? { term } : { term, months: q.months }),
+    // the 15th; `months` (implied by term) makes room for the trial or phone number keys.
+    ...(term === 'monthly' ? {} : trial || lineMonthly > 0 ? { term } : { term, months: q.months }),
+    ...(lineMonthly > 0 ? { line_monthly_minor: lineMonthly } : {}),
     ...(trial ? { trial_until: firstChargeDay } : {}),
     ...(startAt ? { first_charge: new Date(startAt * 1000).toISOString().slice(0, 10) } : {}),
     market: 'inr',
@@ -407,6 +418,7 @@ async function razorpayCheckout(body: CheckoutPayload) {
           total_minor: q.grand_total,
           subtotal_minor: q.subtotal,
           gst_minor: q.tax,
+          ...(lineMonthly > 0 ? { line_monthly_minor: lineMonthly } : {}),
           first_charge: startAt ? new Date(startAt * 1000 + 330 * 60_000).toISOString().slice(0, 10) : null,
           brand_name: brandName,
           plan_name: termName,
@@ -421,6 +433,7 @@ async function razorpayCheckout(body: CheckoutPayload) {
         sessionId: link.id,
         provider: 'bank',
         subscriptionId: link.id,
+        lineMonthlyMinor: lineMonthly,
         startAt: startAt ? new Date(startAt * 1000).toISOString() : null,
       })
     } catch (err) {
@@ -471,6 +484,7 @@ async function razorpayCheckout(body: CheckoutPayload) {
       sessionId: sub.id,
       provider: 'razorpay',
       subscriptionId: sub.id,
+      lineMonthlyMinor: lineMonthly,
       // Echoed so the dashboard can confirm nothing is charged before this.
       startAt: startAt ? new Date(startAt * 1000).toISOString() : null,
     })
