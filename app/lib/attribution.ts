@@ -22,6 +22,10 @@ export interface Attribution {
   /** The ad click ids, kept as fields so every path (form, WhatsApp) can hand them on. */
   fbclid?: string
   gclid?: string
+  /** Which ad: its name (utm_content), keyword (utm_term) and id (utm_id). */
+  utmContent?: string
+  utmTerm?: string
+  utmId?: string
 }
 
 const EMPTY: Attribution = {
@@ -41,6 +45,9 @@ function compute(): Attribution {
   const utmSource = p.get('utm_source') || ''
   const utmMedium = p.get('utm_medium') || ''
   const utmCampaign = p.get('utm_campaign') || ''
+  const utmContent = p.get('utm_content') || ''
+  const utmTerm = p.get('utm_term') || ''
+  const utmId = p.get('utm_id') || ''
   const gclid = p.get('gclid') || ''
   const fbclid = p.get('fbclid') || ''
   const referrer = document.referrer || ''
@@ -65,6 +72,9 @@ function compute(): Attribution {
     landingPage: window.location.pathname + window.location.search,
     ...(fbclid ? { fbclid } : {}),
     ...(gclid ? { gclid } : {}),
+    ...(utmContent ? { utmContent } : {}),
+    ...(utmTerm ? { utmTerm } : {}),
+    ...(utmId ? { utmId } : {}),
   }
 }
 

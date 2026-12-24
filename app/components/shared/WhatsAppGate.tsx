@@ -49,6 +49,10 @@ function firstMessage(name: string, location: string): string {
     const a: any = getAttribution()
     const attribution = {
       channel: a.channel, utm_source: a.utmSource, utm_medium: a.utmMedium, utm_campaign: a.utmCampaign,
+      // Which ad sent them (24 Dec 2026): the tags on the ad's link.
+      utm_content: a.utmContent || new URLSearchParams(String(a.landingPage || '').split('?')[1] || '').get('utm_content') || undefined,
+      utm_term: a.utmTerm || new URLSearchParams(String(a.landingPage || '').split('?')[1] || '').get('utm_term') || undefined,
+      utm_id: a.utmId || new URLSearchParams(String(a.landingPage || '').split('?')[1] || '').get('utm_id') || undefined,
       referrer: a.referrer, landing_page: a.landingPage,
       // The ad click itself (Z, 13 Oct 2026: "they have a click ID, capture it"):
       // fbclid / gclid, and Meta's own _fbp / _fbc cookies, so a WhatsApp lead
