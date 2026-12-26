@@ -166,4 +166,6 @@
 .nh .wag-go{width:100%;background:#000;color:#fff;padding:17px;cursor:pointer;font-size:19px} .nh .wag-go svg{display:none} .nh .wag-go:disabled{opacity:.7}
 .nh .hq-dialing{margin-top:12px;font-size:15px}
 html:has(.nh .wag-backdrop) #wc-chat-widget{display:none!important}
+/* the chat bubble sits bottom right: keep the footer logo clear of it */
+@media (min-width:761px){.nh footer{padding-right:max(var(--pad),120px)}}
 @media (max-width:760px){.nh .hq{margin-top:26px;width:100%} .nh .hq .hq-error{position:static;margin-top:10px} .nh .hq-ringing{margin-top:26px}}
