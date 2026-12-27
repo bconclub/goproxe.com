@@ -255,7 +255,9 @@ export default function TrialForm() {
           <div className="container">
             <h2 className="section-title" id="film-heading">See PROXe at work</h2>
             <div className="film-frame">
-              <video src="/trial/proxe-launch.mp4" poster="/trial/proxe-launch-poster.jpg" controls playsInline preload="metadata" width={720} height={1280} />
+              {/* Same film, two cuts: landscape on desktop, vertical on phones (trial.css shows one). */}
+              <video className="film-wide" src="/trial/proxe-launch-wide.mp4" poster="/trial/proxe-launch-wide-poster.jpg" controls playsInline preload="none" width={1280} height={720} />
+              <video className="film-tall" src="/trial/proxe-launch.mp4" poster="/trial/proxe-launch-poster.jpg" controls playsInline preload="none" width={720} height={1280} />
             </div>
           </div>
         </section>

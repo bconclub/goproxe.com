@@ -846,3 +846,14 @@
 .tp .plan.rec .plan-price strong { font-size: 22px; color: var(--lime); }
 .tp .plan.rec .save { background: var(--lime); color: #14102e; }
 .tp .plan.rec.on .radio { border-color: var(--lime); background: var(--lime); }
+
+/* Launch film (Z, 27 Dec 2026): landscape cut on desktop, vertical cut on phones.
+   The second condition keeps the vertical cut when a phone is turned sideways,
+   so the film does not swap while it is playing. */
+.tp .film-frame { width: min(100%, 960px); aspect-ratio: 16 / 9; }
+.tp .film-frame .film-tall { display: none; }
+@media (max-width: 640px), (max-height: 500px) and (pointer: coarse) {
+    .tp .film-frame { width: min(100%, 340px); aspect-ratio: 9 / 16; }
+    .tp .film-frame .film-tall { display: block; }
+    .tp .film-frame .film-wide { display: none; }
+}
