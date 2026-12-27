@@ -98,16 +98,37 @@ export default function NewHome() {
     io.observe(stage)
     return () => io.disconnect()
   }, [step])
-  // Music only ever starts from the button, and stops when the tab is hidden.
-  useEffect(() => {
+  // Music is on by default. Browsers hold sound back until the first tap or key, so it starts right then if not at once.
+  const playMusic = useCallback((on: boolean) => {
     const a = song.current
-    if (!a) return
+    if (!a) return Promise.resolve(false)
     a.volume = 0.55
-    if (music) a.play().catch(() => setMusic(false)); else a.pause()
-    const hide = () => { if (document.hidden) setMusic(false) }
+    if (!on) { a.pause(); setMusic(false); return Promise.resolve(false) }
+    return a.play().then(() => { setMusic(true); return true }, () => false)
+  }, [])
+  useEffect(() => {
+    let off = false, resume = false
+    try { off = sessionStorage.getItem('nh-music') === 'off' } catch {}
+    const events = ['pointerup', 'touchend', 'keydown', 'click'] as const
+    const unlisten = () => events.forEach((e) => removeEventListener(e, first, true))
+    const first = (e: Event) => {
+      if ((e.target as Element | null)?.closest?.('.music')) return unlisten()
+      void playMusic(true).then((ok) => { if (ok) unlisten() })
+    }
+    if (!off) {
+      events.forEach((e) => addEventListener(e, first, true))
+      void playMusic(true).then((ok) => { if (ok) unlisten() })
+    }
+    const hide = () => {
+      if (document.hidden) { resume = !song.current?.paused; void playMusic(false) } else if (resume) void playMusic(true)
+    }
     document.addEventListener('visibilitychange', hide)
-    return () => document.removeEventListener('visibilitychange', hide)
-  }, [music])
+    return () => { unlisten(); document.removeEventListener('visibilitychange', hide) }
+  }, [playMusic])
+  const toggleMusic = () => {
+    try { sessionStorage.setItem('nh-music', music ? 'off' : 'on') } catch {}
+    void playMusic(!music)
+  }
 
   const india = market === 'inr'
   const talk = () => {
@@ -130,21 +151,22 @@ export default function NewHome() {
 
   return (
     <main className="proxe-root nh" ref={root}>
-      <section className="top">
+      {/* "pre": the batsman is in and the ball is not here yet. motion.ts plays the shot, the dive and the catch */}
+      <section className="top pre">
         <img className="grass" src={IMG + 'n-grass.webp'} alt="" />
-        <button type="button" className="bat" data-act="swing" aria-label="Hit another one">
-          <img className="b1 on" src={IMG + 'v-bat1.webp'} alt="A batsman in whites, bat over his shoulder, watching the ball he just hit" fetchPriority="high" />
-          <img className="b2" src={IMG + 'v-bat2.webp'} alt="" /><img className="b3" src={IMG + 'v-bat3.webp'} alt="" />
-        </button>
-        <button type="button" className="ball" data-act="catch" aria-label="Catch the ball"><img src={IMG + 'n-ball.webp'} alt="" /></button>
+        <div className="bat" aria-hidden="true">
+          <img className="b1" src={IMG + 'v-bat1.webp'} alt="" /><img className="b2 on" src={IMG + 'v-bat2.webp'} alt="" fetchPriority="high" /><img className="b3" src={IMG + 'v-bat3.webp'} alt="" />
+        </div>
+        <button type="button" className="ball" data-act="ball" aria-label="Play the catch again"><img src={IMG + 'n-ball.webp'} alt="A new red cricket ball lying in the grass" fetchPriority="high" /></button>
         <img className="grass front" src={IMG + 'n-grass.webp'} alt="" />
+        <div className="dive" aria-hidden="true"><img className="on" src={IMG + 'v-dive1.webp'} alt="" /><img src={IMG + 'v-dive2.webp'} alt="" /></div>
         <header>
           <a href="#top" className="logo"><img src={IMG + 'logo-white.png'} alt="PROXe" /></a>
           <nav><a href="#product">Product</a><a href="#pricing">Pricing</a>{waLink('WhatsApp', 'new_home_header')}</nav>
         </header>
         <div className="copy">
-          <h1>Great shot.<br /><span className="whos">Who’s</span><br />catching?</h1>
-          <p>Your ads bring the leads. PROXe answers every one and follows up until it’s booked.</p>
+          <h1>That was<br />an easy<br />catch.</h1>
+          <p>PROXe answers every lead, scores it and follows up until it’s booked.</p>
           <HeroPhoneCapture />
         </div>
       </section>
@@ -238,7 +260,7 @@ export default function NewHome() {
       </section>
 
       <audio ref={song} src={IMG + 'music.m4a'} preload="none" loop />
-      <button type="button" className="music" aria-label="Music" aria-pressed={music} onClick={() => setMusic(!music)}><i /><i /><i />{music ? 'Music on' : 'Music off'}</button>
+      <button type="button" className="music" aria-label="Music" aria-pressed={music} onClick={toggleMusic}><i /><i /><i />{music ? 'Music on' : 'Music off'}</button>
       <WhatsAppGate open={wa !== null} onClose={closeWa} location={wa ?? 'new_home'} />
     </main>
   )

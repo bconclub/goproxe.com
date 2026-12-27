@@ -39,50 +39,61 @@ export function startMotion(root: HTMLElement): () => void {
     el.animate([{ transform: 'none' }, { transform: `scale(.93) rotate(${-turn}deg)` }, { transform: `scale(1.05) rotate(${turn}deg)` }, { transform: `scale(.985) rotate(${-turn / 3}deg)` }, { transform: 'none' }], { duration: 620, easing: 'ease-out' })
   }
 
-  // The shot: ball comes in, he hits it out of the ground, it hangs over the headline
-  const bat = one('.bat'), ball = one('.ball'), who = one('.whos')
+  // The opening: he hits it out of the ground, a fielder flies across and takes it,
+  // goes off the other side, and the ball rolls back to lie in the grass.
+  const top = one('.top'), bat = one('.bat'), ball = one('.ball'), dive = one('.dive')
   let busy = false
-  const pose = (n: number) => bat?.querySelectorAll('img').forEach((m) => m.classList.toggle('on', m.classList.contains(`b${n}`)))
-  const swing = async () => {
-    if (busy || !bat || !ball || calm) return
+  const show = (box: HTMLElement, n: number) => box.querySelectorAll('img').forEach((m, i) => m.classList.toggle('on', i === n))
+  const hold = 'forwards' as const
+  const play = async () => {
+    if (busy || calm || !top || !bat || !ball || !dive) return
     busy = true
-    if (who) who.textContent = 'Who’s'
+    const beat = async (ms: number) => { await wait(ms); return alive }
+    show(bat, 1); show(dive, 0)
+    if (!top.classList.contains('pre')) { top.classList.add('pre'); if (!(await beat(520))) return }
+    const T = top.getBoundingClientRect(), r = { w: ball.offsetWidth, x: ball.offsetLeft + ball.offsetWidth / 2, y: ball.offsetTop + ball.offsetHeight / 2 }
+    const b = { x: bat.offsetLeft, y: bat.offsetTop, w: bat.offsetWidth, h: bat.offsetHeight }
+    const at = (x: number, y: number, s: number, t: number) => `translate(${x - r.x}px,${y - r.y}px) scale(${s}) rotate(${t}deg)`
+    const hit = { x: b.x + b.w * 0.1, y: b.y + b.h * 0.54 }, small = (b.w * 0.05) / r.w
+    ball.classList.add('fly')
+    ball.animate([{ transform: at(-r.w * 0.2, hit.y - b.h * 0.2, small, -500) }, { transform: at(hit.x, hit.y, small, 0) }], { duration: 480, easing: 'cubic-bezier(.4,.1,.8,.8)', fill: hold })
+    if (!(await beat(390))) return
+    show(bat, 2); if (!(await beat(90))) return
+    burst({ x: T.left + hit.x, y: T.top + hit.y }, ['#fff', '#dfff1f'], 16, 0.7)
+    ball.animate([{ transform: at(hit.x, hit.y, small, 0) }, { transform: at(T.width * 0.4, -r.w * 0.4, small * 3, 900) }], { duration: 520, easing: 'cubic-bezier(.15,.5,.6,1)', fill: hold })
+    if (!(await beat(110))) return
+    show(bat, 0); poke(bat.querySelector('.b1'), 1.2)
+    if (!(await beat(620))) return
+    top.classList.remove('pre')
+    // The dive. His hands sit at 94.3% across and 40% down the picture; the ball is 6.2% of its width
+    const w = dive.offsetWidth, h = dive.offsetHeight, c = { x: T.width * 0.7, y: Math.min(T.height * 0.36, innerHeight * 0.42) }
+    const go = (dx: number, dy: number, t: number) => `translate(${c.x - w * 0.943 + dx}px,${c.y - h * 0.4 + dy}px) rotate(${t}deg)`
+    const out = c.x + w * 0.1, D = 1700
+    dive.classList.add('on')
+    const fly = dive.animate([
+      { transform: go(-out, T.height * 0.3, -20), easing: 'cubic-bezier(.2,.6,.5,1)' },
+      { transform: go(-w * 0.05, 0, -3), offset: 0.38, easing: 'linear' },
+      { transform: go(w * 0.05, 0, 3), offset: 0.6, easing: 'cubic-bezier(.5,0,.8,.5)' },
+      { transform: go(T.width - c.x + w, T.height * 0.34, 22) },
+    ], { duration: D, fill: hold })
+    const catchAt = D * 0.49, s = (w * 0.062) / r.w
+    ball.animate([{ transform: at(c.x + T.width * 0.03, -r.w * 0.4, s * 2.2, -400) }, { transform: at(c.x, c.y, s, 0) }], { duration: 430, delay: catchAt - 430, easing: 'cubic-bezier(.5,.1,.9,.8)', fill: hold })
+    if (!(await beat(catchAt))) return
+    show(dive, 1); ball.classList.remove('fly'); ball.classList.add('held')
+    burst({ x: T.left + c.x, y: T.top + c.y }, ['#fff', '#dfff1f', '#d3122a'], 22, 0.8)
+    if (!(await beat(D - catchAt - 180))) return
+    ball.classList.remove('held')
     ball.getAnimations().forEach((a) => a.cancel())
-    ball.classList.remove('gone')
-    pose(2)
-    const b = bat.getBoundingClientRect(), r = ball.getBoundingClientRect(), c = middle(ball)
-    const hit = { x: b.left + b.width * 0.1 - c.x, y: b.top + b.height * 0.54 - c.y }
-    const small = Math.min(1, (b.width * 0.055) / r.width)
-    const to = (x: number, y: number, s: number, t: number) => `translate(${x}px,${y}px) scale(${s}) rotate(${t}deg)`
-    const hold = 'forwards' as const
-    ball.animate([{ transform: to(-c.x - r.width, hit.y - b.height * 0.2, small, -500) }, { transform: to(hit.x, hit.y, small, 0) }], { duration: 520, easing: 'cubic-bezier(.4,.1,.8,.8)', fill: hold })
-    await wait(430); if (!alive) return
-    pose(3); await wait(90); if (!alive) return
-    burst({ x: c.x + hit.x, y: c.y + hit.y }, ['#fff', '#dfff1f'], 16, 0.7)
-    ball.animate([{ transform: to(hit.x, hit.y, small, 0) }, { transform: to(-c.x * 0.35, -c.y - r.height * 2.2, 2.3, 900) }], { duration: 560, easing: 'cubic-bezier(.15,.5,.5,1)', fill: hold })
-    await wait(110); if (!alive) return
-    pose(1); poke(bat.querySelector('.b1'), 1.2)
-    await wait(760); if (!alive) return
-    const fall = ball.animate([{ transform: to(-r.width * 0.5, -c.y - r.height * 1.4, 1.25, 300) }, { transform: to(0, 0, 1, 0) }], { duration: 1500, easing: 'cubic-bezier(.12,.7,.2,1)', fill: hold })
-    await fall.finished.catch(() => {})
-    fall.cancel()
+    const roll = ball.animate([{ transform: `translateX(${T.width * 0.75}px) rotate(420deg)` }, { transform: 'none' }], { duration: 1500, easing: 'cubic-bezier(.12,.75,.25,1)' })
+    await roll.finished.catch(() => {})
+    fly.cancel(); dive.classList.remove('on')
     busy = false
-  }
-  const catchBall = async () => {
-    if (busy || !ball) return
-    burst(middle(ball), ['#dfff1f', '#fff', '#d3122a'], 30)
-    ball.classList.add('gone')
-    if (who) { who.textContent = 'PROXe’s'; poke(who, 2) }
-    await wait(2600)
-    if (alive && !calm && ball.classList.contains('gone')) void swing()
-    else ball.classList.remove('gone')
   }
 
   // What a tap does
   let weight = 0
   const acts: Record<string, (el: HTMLElement, at: P) => void> = {
-    swing: () => { void swing() },
-    catch: () => { void catchBall() },
+    ball: (_el, at) => { if (busy) return; burst(at, ['#4fae1f', '#8ed12f', '#fff'], 26); void play() },
     bowl: (el) => {
       const k = el.dataset.k, bowl = one(`.thali [data-k="${k}"]`), li = one(`.channels li [data-k="${k}"]`)
       if (!bowl) return
@@ -177,8 +188,11 @@ export function startMotion(root: HTMLElement): () => void {
   }
   frame()
 
-  // First shot once the batsman's three pictures are in
-  void Promise.all(Array.from(bat?.querySelectorAll('img') ?? []).map((m) => m.decode().catch(() => {}))).then(() => wait(500)).then(() => { if (alive && scrollY < innerHeight * 0.5) void swing() })
+  // Play it once, as soon as the pictures are in. Anyone already further down just gets the ball in the grass
+  void Promise.all(all('.bat img,.dive img').map((m) => (m as HTMLImageElement).decode().catch(() => {}))).then(() => wait(350)).then(() => {
+    if (!alive) return
+    if (scrollY < innerHeight * 0.5) void play(); else top?.classList.remove('pre')
+  })
 
   return () => { stop(); cancelAnimationFrame(raf); once.disconnect() }
 }
