@@ -103,8 +103,8 @@ export default function NewHome() {
     const a = song.current
     if (!a) return Promise.resolve(false)
     a.volume = 0.55
-    if (!on) { a.pause(); setMusic(false); return Promise.resolve(false) }
-    return a.play().then(() => { setMusic(true); return true }, () => false)
+    if (!on) { a.pause(); return Promise.resolve(false) }
+    return a.play().then(() => true, () => false)
   }, [])
   useEffect(() => {
     let off = false, resume = false
@@ -126,8 +126,9 @@ export default function NewHome() {
     return () => { unlisten(); document.removeEventListener('visibilitychange', hide) }
   }, [playMusic])
   const toggleMusic = () => {
-    try { sessionStorage.setItem('nh-music', music ? 'off' : 'on') } catch {}
-    void playMusic(!music)
+    const on = !!song.current?.paused
+    try { sessionStorage.setItem('nh-music', on ? 'on' : 'off') } catch {}
+    void playMusic(on)
   }
 
   const india = market === 'inr'
@@ -259,7 +260,7 @@ export default function NewHome() {
         </footer>
       </section>
 
-      <audio ref={song} src={IMG + 'music.m4a'} preload="none" loop />
+      <audio ref={song} src={IMG + 'music.m4a'} preload="none" loop onPlay={() => setMusic(true)} onPause={() => setMusic(false)} />
       <button type="button" className="music" aria-label="Music" aria-pressed={music} onClick={toggleMusic}><i /><i /><i />{music ? 'Music on' : 'Music off'}</button>
       <WhatsAppGate open={wa !== null} onClose={closeWa} location={wa ?? 'new_home'} />
     </main>
