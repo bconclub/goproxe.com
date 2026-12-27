@@ -8,7 +8,7 @@ import type { IndustryPageContent } from '../industries';
  * absent, capability claims only, until per-client results can be sourced.
  */
 const realestate: IndustryPageContent = {
-  seoTitle: 'PROXe for Real Estate, every portal lead answered in seconds',
+  seoTitle: 'AI Lead Follow-up and WhatsApp Replies for Real Estate',
   seoDesc:
     'Real estate leads go cold in minutes. PROXe answers every inquiry instantly, qualifies budget and intent, books site visits, and follows up until the deal closes.',
   heroHeadline: 'The buyer messaged 5 builders. The first reply wins.',

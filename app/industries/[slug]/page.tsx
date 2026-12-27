@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { INDUSTRIES, getIndustry, getPageContent } from '../../lib/industries';
 import { proxeFontClass } from '../../lib/fonts';
+import FaqJsonLd from '../../components/shared/FaqJsonLd';
 import IndustryPageTemplate from '../../components/industry/IndustryPageTemplate';
 import '../../styles/landing.css';
 import '../../styles/industry.css';
@@ -38,6 +39,7 @@ export default async function IndustryPage({ params }: Props) {
 
   return (
     <div className={`proxe-root ${proxeFontClass}`} data-proxe-theme="light">
+      <FaqJsonLd items={getPageContent(industry).faq} />
       <IndustryPageTemplate industry={industry} />
     </div>
   );

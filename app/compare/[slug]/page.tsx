@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { COMPARISONS, getComparison } from '../../lib/comparisons';
 import { proxeFontClass } from '../../lib/fonts';
+import FaqJsonLd from '../../components/shared/FaqJsonLd';
 import ComparisonPageTemplate from '../../components/compare/ComparisonPageTemplate';
 import '../../styles/landing.css';
 import '../../styles/industry.css';
@@ -21,20 +22,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   const canonicalUrl = `https://goproxe.com/compare/${slug}`;
 
-  // FAQPage JSON-LD structured data
-  const faqJsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'FAQPage',
-    mainEntity: comparison.faq.map((item) => ({
-      '@type': 'Question',
-      name: item.q,
-      acceptedAnswer: {
-        '@type': 'Answer',
-        text: item.a,
-      },
-    })),
-  };
-
   return {
     title: comparison.seoTitle,
     description: comparison.seoDesc,
@@ -43,9 +30,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       title: comparison.seoTitle,
       description: comparison.seoDesc,
       url: canonicalUrl,
-    },
-    other: {
-      'application/ld+json': JSON.stringify(faqJsonLd),
     },
   };
 }
@@ -57,6 +41,7 @@ export default async function ComparisonPage({ params }: Props) {
 
   return (
     <div className={`proxe-root ${proxeFontClass}`} data-proxe-theme="light">
+      <FaqJsonLd items={comparison.faq} />
       <ComparisonPageTemplate comparison={comparison} />
     </div>
   );

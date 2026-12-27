@@ -19,7 +19,7 @@ import type { IndustryPageContent } from '../industries';
  * cannot source per-client results yet, so the copy claims capability only.
  */
 const clinics: IndustryPageContent = {
-  seoTitle: 'PROXe for Clinics & Healthcare, never miss a patient again',
+  seoTitle: 'AI Receptionist and Lead Follow-up for Clinics',
   seoDesc:
     'Clinics miss 4 in 10 appointment calls. PROXe answers every WhatsApp message and call instantly, books and confirms appointments, and sends the reminders that stop no-shows.',
   heroHeadline: "Your clinic loses patients after hours. PROXe doesn't.",

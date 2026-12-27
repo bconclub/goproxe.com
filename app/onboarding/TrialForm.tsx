@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { PRICING, TERMS, formatMoney, isPlausibleGstin, parseTerm, termQuote, type BillingTerm } from '../lib/billing/pricing'
 import Aura from './Aura'
 import { Channels, Features, Sprites } from './sections'
+import WhatYouGet from './WhatYouGet'
 import './trial.css'
 
 const TRIAL_DAYS = 7
@@ -262,17 +263,7 @@ export default function TrialForm() {
           </div>
         </section>
 
-        <section className="section metrics" aria-labelledby="metrics-heading">
-          <div className="container">
-            <h2 className="section-title" id="metrics-heading">What you get</h2>
-            <dl className="metric-grid">
-              <div className="metric"><dt>1,000</dt><dd>Managed leads a month</dd></div>
-              <div className="metric"><dt>250</dt><dd>AI voice minutes</dd></div>
-              <div className="metric"><dt>250</dt><dd>Dialer minutes</dd></div>
-              <div className="metric"><dt>{PRICING.included_seats}</dt><dd>Team seats +<br />1 super admin</dd></div>
-            </dl>
-          </div>
-        </section>
+        <WhatYouGet term={term} />
 
         <Channels />
 

@@ -1,5 +1,6 @@
 import { Inter, Instrument_Serif, JetBrains_Mono } from 'next/font/google';
 import ProxeLanding from './components/ProxeLanding';
+import { HomeFaqJsonLd } from './components/shared/JsonLd';
 import './styles/landing.css';
 
 const inter = Inter({
@@ -33,6 +34,7 @@ export default function Page() {
       className={`proxe-root ${inter.variable} ${heading.variable} ${mono.variable}`}
       data-proxe-theme="light"
     >
+      <HomeFaqJsonLd />
       <ProxeLanding />
     </div>
   );

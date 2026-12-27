@@ -2,8 +2,12 @@
  * Structured data for AI answer engines and search. Organization grounds who
  * PROXe is; SoftwareApplication carries the product + price range so "AI lead
  * conversion India" style answers can cite goproxe.com with real facts.
- * FAQPage matches the 10 visible FAQs on the homepage.
+ * HomeFaqJsonLd matches the 10 visible FAQs and is rendered on the homepage only.
  */
+import { CORE_ALLOWANCE, HIGHER_PLAN, TOP_UP_VALID_MONTHS, inr, num } from '../../lib/billing/plan';
+import { PRICING } from '../../lib/billing/pricing';
+
+const CORE_PRICE = PRICING.core_price.INR / 100;
 
 const ORGANIZATION = {
   '@context': 'https://schema.org',
@@ -29,13 +33,11 @@ const SOFTWARE = {
   applicationCategory: 'BusinessApplication',
   operatingSystem: 'Web',
   description:
-    'AI lead conversion for SMBs: every channel answered in seconds, one memory per customer, automatic follow-up, live dashboard. ₹9,999 a month + GST for 1,000 leads and 250 AI voice minutes across every channel, with 2 team seats.',
-  offers: {
-    '@type': 'Offer',
-    name: 'PROXe Core',
-    priceCurrency: 'INR',
-    price: '9999',
-  },
+    `AI lead conversion for SMBs: every channel answered in seconds, one memory per customer, automatic follow-up, live dashboard. ${inr(CORE_PRICE)} a month + GST for ${num(CORE_ALLOWANCE.leads)} leads, or ${inr(HIGHER_PLAN.price)} a month + GST for ${num(HIGHER_PLAN.leads)} leads.`,
+  offers: [
+    { '@type': 'Offer', name: `PROXe, ${num(CORE_ALLOWANCE.leads)} leads a month`, priceCurrency: 'INR', price: String(CORE_PRICE), url: 'https://goproxe.com/pricing' },
+    { '@type': 'Offer', name: `PROXe, ${num(HIGHER_PLAN.leads)} leads a month`, priceCurrency: 'INR', price: String(HIGHER_PLAN.price), url: 'https://goproxe.com/pricing' },
+  ],
 };
 
 const FAQ_PAGE = {
@@ -84,10 +86,10 @@ const FAQ_PAGE = {
     },
     {
       '@type': 'Question',
-      name: 'What happens if I use up my 1,000 leads or 250 voice minutes?',
+      name: 'What happens if I go over 1,000 leads in a month?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'Nothing goes silent. PROXe keeps replying to every lead by text; only calls pause until you add a top-up pack. Unused top-ups roll over.',
+        text: `Nothing goes silent. PROXe keeps replying to every lead by text, and you can add a pack of extra leads or extra voice minutes, valid for ${TOP_UP_VALID_MONTHS} months. If you need more every month, the ${num(HIGHER_PLAN.leads)}-lead plan is ${inr(HIGHER_PLAN.price)} a month. No lead is ever dropped for hitting a limit.`,
       },
     },
     {
@@ -136,10 +138,16 @@ export default function JsonLd() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(SOFTWARE) }}
       />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(FAQ_PAGE) }}
-      />
     </>
+  );
+}
+
+/** Homepage only: it describes the FAQs shown there. */
+export function HomeFaqJsonLd() {
+  return (
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(FAQ_PAGE) }}
+    />
   );
 }

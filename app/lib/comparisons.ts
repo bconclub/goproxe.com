@@ -32,7 +32,7 @@ export type ComparisonData = {
 export const COMPARISONS: ComparisonData[] = [
   {
     slug: "proxe-vs-wati",
-    seoTitle: "PROXe vs Wati: AI Lead OS vs WhatsApp Inbox",
+    seoTitle: "Wati Alternative for AI Lead Follow-up: PROXe vs Wati",
     seoDesc:
       "Compare PROXe and Wati. Wati excels as a WhatsApp Business inbox. PROXe converts leads across WhatsApp, web, IG, email & voice with unified memory.",
     h1: "PROXe vs Wati",
@@ -125,7 +125,7 @@ export const COMPARISONS: ComparisonData[] = [
     faq: [
       {
         q: "Is PROXe a Wati alternative?",
-        a: "PROXe and Wati serve different needs. Wati is a WhatsApp Business Service Provider focused on WhatsApp messaging and team inbox. PROXe is a multi-channel AI lead OS that unifies WhatsApp, web, Instagram, email, and voice with unified memory, it's for converting leads across every channel, not just managing WhatsApp.",
+        a: "Yes, if you want leads answered, qualified and followed up on every channel, not only WhatsApp. Wati is a WhatsApp Business Service Provider focused on WhatsApp messaging and team inbox. PROXe is a multi-channel AI lead OS that unifies WhatsApp, web, Instagram, email, and voice with unified memory, it's for converting leads across every channel, not just managing WhatsApp.",
       },
       {
         q: "Does PROXe replace WhatsApp API tools like Wati?",
@@ -147,7 +147,7 @@ export const COMPARISONS: ComparisonData[] = [
   },
   {
     slug: "proxe-vs-interakt",
-    seoTitle: "PROXe vs Interakt: Lead OS vs WhatsApp Marketing",
+    seoTitle: "Interakt Alternative for AI Lead Follow-up: PROXe vs Interakt",
     seoDesc:
       "Interakt is WhatsApp marketing for growing brands. PROXe is a multi-channel AI lead OS covering WhatsApp, web, IG, email and voice with unified memory.",
     h1: "PROXe vs Interakt",
@@ -240,7 +240,7 @@ export const COMPARISONS: ComparisonData[] = [
     faq: [
       {
         q: "Is PROXe an Interakt alternative?",
-        a: "PROXe and Interakt serve different markets. Interakt is for e-commerce and D2C brands running WhatsApp campaigns and commerce automation. PROXe is a multi-channel AI lead OS for service businesses (coaching, clinics, real estate, wellness) capturing and converting leads across WhatsApp, web, Instagram, email, and voice.",
+        a: "Yes, if you run a service business and want leads answered, qualified and followed up on every channel. Interakt is for e-commerce and D2C brands running WhatsApp campaigns and commerce automation. PROXe is a multi-channel AI lead OS for service businesses (coaching, clinics, real estate, wellness) capturing and converting leads across WhatsApp, web, Instagram, email, and voice.",
       },
       {
         q: "Can I use both PROXe and Interakt?",
@@ -262,7 +262,7 @@ export const COMPARISONS: ComparisonData[] = [
   },
   {
     slug: "proxe-vs-aisensy",
-    seoTitle: "PROXe vs AiSensy: Conversion OS vs WhatsApp API",
+    seoTitle: "AiSensy Alternative for AI Lead Follow-up: PROXe vs AiSensy",
     seoDesc:
       "AiSensy focuses on WhatsApp API & automation. PROXe unifies WhatsApp with web, Instagram, email, and voice into one AI lead conversion system.",
     h1: "PROXe vs AiSensy",
@@ -355,7 +355,7 @@ export const COMPARISONS: ComparisonData[] = [
     faq: [
       {
         q: "Is PROXe an AiSensy alternative?",
-        a: "PROXe and AiSensy serve different needs. AiSensy provides WhatsApp Business API access and automation. PROXe is a multi-channel AI lead OS that unifies WhatsApp with website, Instagram, email, and voice, it's for converting leads everywhere, not just managing WhatsApp.",
+        a: "Yes, if you want leads answered, qualified and followed up on every channel, not only WhatsApp. AiSensy provides WhatsApp Business API access and automation. PROXe is a multi-channel AI lead OS that unifies WhatsApp with website, Instagram, email, and voice, it's for converting leads everywhere, not just managing WhatsApp.",
       },
       {
         q: "Does PROXe include WhatsApp like AiSensy?",

@@ -8,7 +8,7 @@ import type { IndustryPageContent } from '../industries';
  * Outcome numbers are deliberately absent, capability claims only.
  */
 const coaching: IndustryPageContent = {
-  seoTitle: 'PROXe for Coaching Academies, every inquiry becomes a counselling call',
+  seoTitle: 'AI Admission Enquiry Follow-up for Coaching Academies',
   seoDesc:
     'Academies lose admissions in the gap between inquiry and counselling. PROXe answers every student and parent instantly, qualifies intent, books counselling calls, and follows up through the whole decision.',
   heroHeadline: 'Admission season is won in the first five minutes.',
