@@ -24,9 +24,25 @@ const TABS: { term: BillingTerm; name: string }[] = [
   { term: 'quarterly', name: '3 months' },
   { term: 'yearly', name: '12 months' },
 ]
-const ASKS = [
-  ['Is the doctor in on Saturday?', 'What are the batch timings?', 'Are admissions open?'],
-  ['Can I book a check-up?', 'Do you have a trial session?', 'Can someone come today?'],
+// What a lead sends, and what comes back when you tap it
+const ASKS: [string, string][][] = [
+  [['Is the doctor in on Saturday?', 'Yes. Is 11 am good?'], ['What are the batch timings?', '7 am or 6 pm?'], ['Are admissions open?', 'Yes. Come see the campus?']],
+  [['Can I book a check-up?', 'Done. Tuesday, 10 am.'], ['Do you have a trial session?', 'Tomorrow, 7 am. Coming?'], ['Can someone come today?', 'Yes. 4 pm at your place.']],
+]
+// Bowl centre and width as % of the thali picture, and its powder colour
+const BOWLS: { name: string; x: number; y: number; w: number; c: string }[] = [
+  { name: 'WhatsApp', x: 50.2, y: 19, w: 33.5, c: '#17c653' },
+  { name: 'Instagram', x: 78.2, y: 34.4, w: 31.8, c: '#ee2a9c' },
+  { name: 'Meta ads', x: 77.6, y: 67.2, w: 31.8, c: '#0a5cf5' },
+  { name: 'Google', x: 49, y: 82.9, w: 31.4, c: '#ffffff' },
+  { name: 'Website', x: 21.5, y: 67.1, w: 30.6, c: '#6b31f4' },
+  { name: 'Calls', x: 22, y: 34.8, w: 31.8, c: '#e02c16' },
+]
+const STEPS = [
+  { t: 'They land here.', p: 'WhatsApp, Instagram, Meta, Google, calls and your website. One list.', web: 'web-home', app: 'arrive', alt: 'The PROXe dashboard, with new leads coming in through the day' },
+  { t: 'This one first.', p: 'Every lead gets a score. Your team calls the hottest one.', web: 'web-pipeline', app: 'hot', alt: 'The PROXe pipeline, with the lead to call first and its score' },
+  { t: 'It keeps at it.', p: 'Messages, reminders, calls. It doesn’t forget.', web: 'web-inbox', app: 'followup', alt: 'The PROXe inbox, every conversation in one place' },
+  { t: 'Booked.', p: 'It’s in the calendar. Your team just has to show up.', web: 'web-bookings', app: 'calendar', alt: 'The PROXe calendar, a week of booked appointments' },
 ]
 const WHO: [string, string][] = [
   ['Clinics', 'steth'], ['Coaching', 'marker'], ['Education', 'books'],
@@ -47,6 +63,10 @@ export default function NewHome() {
   const { openModal, startDeploy, isStartingCheckout } = useDeployModal()
   const [term, setTerm] = useState<BillingTerm>('monthly')
   const [market, setMarket] = useState<Market>('inr')
+  const [step, setStep] = useState(0)
+  const [lit, setLit] = useState(true)
+  const [music, setMusic] = useState(false)
+  const song = useRef<HTMLAudioElement>(null)
   const [wa, setWa] = useState<string | null>(null)
   const closeWa = useCallback(() => setWa(null), [])
 
@@ -65,6 +85,29 @@ export default function NewHome() {
     io.observe(price.current)
     return () => io.disconnect()
   }, [])
+
+  // The app clip on show plays; when it ends the next screen comes up.
+  useEffect(() => {
+    const stage = root.current?.querySelector('.stage')
+    if (!stage) return
+    const clips = Array.from(stage.querySelectorAll('video'))
+    clips.forEach((v, i) => { if (i !== step) v.pause(); else v.currentTime = 0 })
+    const v = clips[step]
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting && !calm) void v.play().catch(() => {}); else v.pause() }, { threshold: 0.25 })
+    io.observe(stage)
+    return () => io.disconnect()
+  }, [step])
+  // Music only ever starts from the button, and stops when the tab is hidden.
+  useEffect(() => {
+    const a = song.current
+    if (!a) return
+    a.volume = 0.55
+    if (music) a.play().catch(() => setMusic(false)); else a.pause()
+    const hide = () => { if (document.hidden) setMusic(false) }
+    document.addEventListener('visibilitychange', hide)
+    return () => document.removeEventListener('visibilitychange', hide)
+  }, [music])
 
   const india = market === 'inr'
   const talk = () => {
@@ -89,77 +132,79 @@ export default function NewHome() {
     <main className="proxe-root nh" ref={root}>
       <section className="top">
         <img className="grass" src={IMG + 'n-grass.webp'} alt="" />
-        <div className="ball"><img src={IMG + 'n-ball.webp'} alt="A new red cricket ball rolling to a stop in the grass" fetchPriority="high" /></div>
+        <button type="button" className="bat" data-act="swing" aria-label="Hit another one">
+          <img className="b1 on" src={IMG + 'v-bat1.webp'} alt="A batsman in whites, bat over his shoulder, watching the ball he just hit" fetchPriority="high" />
+          <img className="b2" src={IMG + 'v-bat2.webp'} alt="" /><img className="b3" src={IMG + 'v-bat3.webp'} alt="" />
+        </button>
+        <button type="button" className="ball" data-act="catch" aria-label="Catch the ball"><img src={IMG + 'n-ball.webp'} alt="" /></button>
         <img className="grass front" src={IMG + 'n-grass.webp'} alt="" />
         <header>
           <a href="#top" className="logo"><img src={IMG + 'logo-white.png'} alt="PROXe" /></a>
           <nav><a href="#product">Product</a><a href="#pricing">Pricing</a>{waLink('WhatsApp', 'new_home_header')}</nav>
         </header>
         <div className="copy">
-          <h1>That was<br />an easy<br />catch.</h1>
-          <p>PROXe answers every lead, scores it and follows up until it’s booked.</p>
+          <h1>Great shot.<br /><span className="whos">Who’s</span><br />catching?</h1>
+          <p>Your ads bring the leads. PROXe answers every one and follows up until it’s booked.</p>
           <HeroPhoneCapture />
         </div>
       </section>
 
       <section className="channels">
-        <img className="dabba" src={IMG + 'n-dabba.webp'} alt="A masala dabba, every spice in its own bowl" />
+        <div className="thali">
+          <img src={IMG + 'v-thali.webp'} alt="A steel masala dabba. Each bowl of powder carries a channel’s logo, with PROXe in the middle" draggable={false} />
+          {BOWLS.map((b, k) => <button type="button" key={b.name} data-act="bowl" data-k={k} data-c={b.c} aria-label={b.name}
+            style={{ left: `${b.x}%`, top: `${b.y}%`, width: `${b.w}%`, backgroundSize: `${10000 / b.w}% auto`, backgroundPosition: `${(100 * (b.x - b.w / 2)) / (100 - b.w)}% ${(100 * (b.y * 1.00914 - b.w / 2)) / (100.914 - b.w)}%` }} />)}
+        </div>
         <div className="copy">
           <h2>Every lead<br />has a<br />place.</h2>
-          <ul>{['WhatsApp', 'Instagram', 'Website', 'Calls', 'Forms'].map((c) => <li key={c}>{c}</li>)}</ul>
+          <ul>{BOWLS.map((b, k) => <li key={b.name}><button type="button" data-act="bowl" data-k={k} data-c={b.c}>{b.name}</button></li>)}</ul>
         </div>
       </section>
 
       <section className="leads" aria-label="Messages leads send">
         {ASKS.map((asks, i) => (
           <div className={`run ${i ? 'b' : 'a'}`} key={i}>
-            {[0, 1].map((k) => <div key={k} aria-hidden={k === 1}>{asks.map((a) => <span key={a}>{a}</span>)}</div>)}
+            {[0, 1].map((k) => <div key={k} aria-hidden={k === 1}>{asks.map(([q, a]) => <button type="button" key={q} tabIndex={k ? -1 : 0} data-act="ask" data-q={q} data-a={a}>{q}</button>)}</div>)}
           </div>
         ))}
       </section>
 
       <section className="product" id="product">
-        <div className="phones">
-          <div className="phone back">
-            <img src={IMG + 'n-phone.webp'} alt="" />
-            <div className="screen"><i /><div className="list"><img src={IMG + 'ld-body.webp'} alt="The PROXe Leads list, every lead with its score" /></div><img src={IMG + 'ld-nav.webp'} alt="" /></div>
-          </div>
-          <div className="phone front">
-            <img src={IMG + 'n-phone.webp'} alt="" />
-            <div className="screen"><i /><img src={IMG + 'ib-head.webp'} alt="The PROXe inbox, leads landing one by one" />
-              <div className="list rows">{Array.from({ length: 11 }, (_, i) => <img key={i} src={`${IMG}ib-${i + 1}.webp`} alt="" />)}</div>
-              <img src={IMG + 'ib-nav.webp'} alt="" /></div>
+        <div className="head"><h2>Here they<br />come.</h2><p>The dashboard for your desk. The app for everywhere else. Every lead on both.<small>Sample data</small></p></div>
+        <div className="stage">
+          <div className="web">{STEPS.map((x, i) => <img key={x.web} className={i === step ? 'on' : ''} src={`${IMG}${x.web}.webp`} alt={i === step ? x.alt : ''} loading="lazy" />)}</div>
+          <div className="phone"><img src={IMG + 'n-phone.webp'} alt="" />
+            <div className="screen"><i />{STEPS.map((x, i) => <video key={x.app} className={i === step ? 'on' : ''} src={`${IMG}v-${x.app}.mp4`} muted playsInline preload="metadata" aria-hidden="true" onEnded={() => setStep((n) => (n === i ? (i + 1) % STEPS.length : n))} />)}</div>
           </div>
         </div>
-        <div className="copy">
-          <h2>Four<br />need you.<br />PROXe has<br />the rest.</h2>
-          <p>Every lead lands here, with a score. Your team steps in whenever it wants.</p>
-        </div>
+        <div className="steps">{STEPS.map((x, i) => <button type="button" key={x.t} aria-pressed={i === step} onClick={() => setStep(i)}><b>{x.t}</b><span>{x.p}</span></button>)}</div>
       </section>
 
       {/* id: the call-back form points here once the phone is ringing */}
       <section className="how" id="voice">
-        <article><h2>It picks<br />up.</h2><div className="thing hand"><img src={IMG + 'n-hand.webp'} alt="A red telephone handset" /></div><p>Day and night, on every channel.</p></article>
-        <article><h2>It keeps<br />score.</h2><div className="thing scale"><img src={IMG + 'n-scale.webp'} alt="A kitchen scale weighing a mango" /><b className="needle" /></div><p>So your team calls the right lead first.</p></article>
-        <article><h2>It calls<br />again.</h2><div className="thing clock"><img src={IMG + 'n-clock.webp'} alt="An alarm clock" /><b className="hour" /><b className="min" /></div><p>Until the lead is booked.</p></article>
+        <article><h2>It picks<br />up.</h2><button type="button" className="thing hand" data-act="hand" aria-label="Pick up the phone"><img src={IMG + 'n-hand.webp'} alt="A red telephone handset" /></button><p>Day and night, on every channel.</p></article>
+        <article><h2>It keeps<br />score.</h2><button type="button" className="thing scale" data-act="scale" aria-label="Press the scale"><img src={IMG + 'n-scale.webp'} alt="A kitchen scale weighing a mango" /><b className="needle" /></button><p>So your team calls the right lead first.</p></article>
+        <article><h2>It calls<br />again.</h2><button type="button" className="thing clock" data-act="clock" aria-label="Ring the alarm"><img src={IMG + 'n-clock.webp'} alt="An alarm clock" /><b className="hour" /><b className="min" /></button><p>Until the lead is booked.</p></article>
       </section>
 
       <section className="who" aria-label="Who PROXe is for">
-        <ul>{WHO.map(([name, pic]) => <li key={name}><img src={`${IMG}n-${pic}.webp`} alt="" /><span>{name}</span></li>)}</ul>
+        <ul>{WHO.map(([name, pic]) => <li key={name} data-act="who"><img src={`${IMG}n-${pic}.webp`} alt="" /><span>{name}</span></li>)}</ul>
       </section>
 
       <section className="price" id="pricing" ref={price}>
-        <div className="bill"><div className="print">
-          <img src={IMG + 'logo-ink.png'} alt="PROXe" />
-          {india ? <>
-            <div className="row">Up to {num(CORE_ALLOWANCE.leads)} leads<b>{inr(TERMS[term].core_monthly_inr / 100)} a month</b></div>
-            <div className="row">Up to {num(HIGHER_PLAN.leads)} leads<b>{inr(HIGHER_PLAN.monthly_by_term[term])} a month</b></div>
-            <div className="row gst">+ {GST_PERCENT}% GST</div>
-          </> : <>
-            <div className="row">Up to {num(CORE_ALLOWANCE.leads)} leads<b>${CORE_PLAN.usd.value} a month</b></div>
-            <div className="row">More leads<b>Talk to us</b></div>
-          </>}
-        </div></div>
+        <div className="tray" data-act="saunf"><img src={IMG + 'v-tray.webp'} alt="A steel bill tray with a bowl of coloured saunf" />
+          <div className="print" key={term}>
+            <img src={IMG + 'logo-ink.png'} alt="PROXe" />
+            {india ? <>
+              <div className="big"><b>{inr(TERMS[term].core_monthly_inr / 100)}</b>a month, up to {num(CORE_ALLOWANCE.leads)} leads</div>
+              <div className="row">Up to {num(HIGHER_PLAN.leads)} leads<b>{inr(HIGHER_PLAN.monthly_by_term[term])} a month</b></div>
+              <div className="row gst">+ {GST_PERCENT}% GST</div>
+            </> : <>
+              <div className="big"><b>${CORE_PLAN.usd.value}</b>a month, up to {num(CORE_ALLOWANCE.leads)} leads</div>
+              <div className="row">More leads<b>Talk to us</b></div>
+            </>}
+          </div>
+        </div>
         <div className="copy">
           <h2>That’s<br />the whole<br />bill.</h2>
           {india && <div className="terms" role="group" aria-label="Pay for">
@@ -172,17 +217,17 @@ export default function NewHome() {
       </section>
 
       <section className="faq" id="faq">
-        <img className="horn" src={IMG + 'n-horn.webp'} alt="A white and yellow megaphone" />
+        <button type="button" className="horn" data-act="horn" aria-label="Shout"><img src={IMG + 'n-horn.webp'} alt="A white and yellow megaphone" /></button>
         <div className="copy">
           <h2>Go on,<br />ask.</h2>
           {FAQ.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}
         </div>
       </section>
 
-      <section className="end">
-        <img className="torch" src={IMG + 'n-torch.webp'} alt="A lime torch, switched on" />
+      <section className={lit ? 'end' : 'end dark'}>
+        <button type="button" className="torch" aria-pressed={lit} aria-label="Torch" onClick={() => setLit(!lit)}><i className="beam" /><img src={IMG + 'n-torch.webp'} alt="A lime torch" /><i className="lens" /><i className="knob" /></button>
         <div className="copy">
-          <h2>Somebody’s<br />awake.</h2>
+          <h2>{lit ? 'Somebody’s' : 'Nobody’s'}<br />awake.</h2>
           <p>PROXe answers your leads, day and night.</p>
           {start('new_home_end')}
         </div>
@@ -192,6 +237,8 @@ export default function NewHome() {
         </footer>
       </section>
 
+      <audio ref={song} src={IMG + 'music.m4a'} preload="none" loop />
+      <button type="button" className="music" aria-label="Music" aria-pressed={music} onClick={() => setMusic(!music)}><i /><i /><i />{music ? 'Music on' : 'Music off'}</button>
       <WhatsAppGate open={wa !== null} onClose={closeWa} location={wa ?? 'new_home'} />
     </main>
   )
