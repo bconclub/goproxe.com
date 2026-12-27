@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { CALLS_PAUSED } from "../../lib/callsPaused";
 import { Mic, PhoneCall, Loader2, Check } from "lucide-react";
 
 /**
@@ -112,7 +113,7 @@ export function TalkToProxe({ onActive }: { onActive: (live: boolean) => void })
         {orbError && <p className="text-center text-[12.5px] text-[#fecaca]">{orbError}</p>}
       </div>
 
-      <form onSubmit={requestCall} className="mt-4 space-y-2">
+      {!CALLS_PAUSED && <form onSubmit={requestCall} className="mt-4 space-y-2">
         <p className="text-[12.5px] font-medium text-white/70">Or PROXe calls you in seconds</p>
         <div className="flex gap-2">
           <div className="flex min-w-0 flex-1 items-center rounded-2xl bg-[#16112b] px-4">
@@ -137,7 +138,7 @@ export function TalkToProxe({ onActive }: { onActive: (live: boolean) => void })
           </button>
         </div>
         {callMsg && <p className={`text-[12.5px] ${call === "error" ? "text-[#fecaca]" : "text-white"}`}>{callMsg}</p>}
-      </form>
+      </form>}
     </div>
   );
 }

@@ -18,6 +18,7 @@ import { getIndustry } from '../../lib/industries';
 import { track } from '../../lib/analytics';
 import HeroPhoneCapture from '../shared/HeroPhoneCapture';
 import DemoVideo from './DemoVideo';
+import { CALLS_PAUSED } from '../../lib/callsPaused';
 
 const DEMO_DASH = (process.env.NEXT_PUBLIC_DEMO_DASH_URL || 'https://try.goproxe.com').replace(/\/+$/, '');
 
@@ -59,8 +60,8 @@ export default function DemoGate({ slug }: { slug: string }) {
       </div>
 
       <div className="demo-gate-voice">
-        <h2>Or hear it work</h2>
-        <p>Drop your number and PROXe calls you back in seconds - the same agent your customers would get.</p>
+        <h2>{CALLS_PAUSED ? 'Or see it work' : 'Or hear it work'}</h2>
+        <p>{CALLS_PAUSED ? 'Drop your number and PROXe messages you on WhatsApp. The same agent your customers would get.' : 'Drop your number and PROXe calls you back in seconds - the same agent your customers would get.'}</p>
         <HeroPhoneCapture />
       </div>
     </main>

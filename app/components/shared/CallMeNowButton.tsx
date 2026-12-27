@@ -5,6 +5,7 @@ import { track, newEventId } from '../../lib/analytics'
 import { submitLead } from '../../lib/leads'
 import { detectMarket } from '../../lib/market'
 import { getStoredUser, storeUserProfile } from '../../lib/chatLocalStorage'
+import { CALLS_PAUSED } from '../../lib/callsPaused'
 
 /**
  * "Call me now" — the secondary half of the CTA pair.
@@ -39,7 +40,7 @@ export default function CallMeNowButton({
 }) {
   const [open, setOpen] = useState(false)
   const [phone, setPhone] = useState('')
-  const [status, setStatus] = useState<'idle' | 'dialing' | 'ringing' | 'blocked' | 'night' | 'failed'>('idle')
+  const [status, setStatus] = useState<'idle' | 'dialing' | 'ringing' | 'blocked' | 'night' | 'failed' | 'whatsapp'>('idle')
   const [opensAt, setOpensAt] = useState('8 AM')
   const [error, setError] = useState('')
   const [placeholder, setPlaceholder] = useState('Your phone number')
@@ -149,6 +150,12 @@ export default function CallMeNowButton({
       return
     }
 
+    if (dial?.reason === 'whatsapp') {
+      setStatus('whatsapp')
+      track('callback_blocked', { reason: 'whatsapp', location: source })
+      return
+    }
+
     if (dial?.reason === 'night') {
       setOpensAt(dial?.opensAt || '8 AM')
       setStatus('night')
@@ -171,8 +178,16 @@ export default function CallMeNowButton({
   if (!open) {
     return (
       <button type="button" onClick={expand} className={`pr-cta-secondary ${className}`}>
-        Call me now
+        {CALLS_PAUSED ? 'WhatsApp me now' : 'Call me now'}
       </button>
+    )
+  }
+
+  if (status === 'whatsapp') {
+    return (
+      <p className={`pr-cta-note ${className}`} role="status">
+        Thanks, we have your number. PROXe will message you on WhatsApp in a few minutes.
+      </p>
     )
   }
 
@@ -229,7 +244,7 @@ export default function CallMeNowButton({
         className="pr-cta-callinput"
       />
       <button type="submit" disabled={status === 'dialing'} className="pr-cta-callgo">
-        {status === 'dialing' ? 'Dialling…' : 'Call me'}
+        {CALLS_PAUSED ? (status === 'dialing' ? 'Sending…' : 'WhatsApp me') : status === 'dialing' ? 'Dialling…' : 'Call me'}
       </button>
       {error && (
         <span role="alert" className="pr-cta-callerr">

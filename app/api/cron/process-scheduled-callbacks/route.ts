@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getPendingScheduledCallbacks, markScheduledCallbackProcessed, recordCallbackDial } from '../../../lib/leadsSupabase'
 import { isQuiet } from '../../../lib/quietHours'
+import { CALLS_PAUSED } from '../../../lib/callsPaused'
 import { toE164India } from '@/app/lib/phoneE164'
 
 /**
@@ -48,6 +49,8 @@ export async function GET(request: Request) {
     console.error('[cron/scheduled-callbacks] ELEVENLABS_API_KEY not set')
     return NextResponse.json({ ok: false, reason: 'not_configured' }, { status: 503 })
   }
+
+  if (CALLS_PAUSED) return NextResponse.json({ ok: true, reason: 'whatsapp', processed: 0 })
 
   const now = new Date()
   

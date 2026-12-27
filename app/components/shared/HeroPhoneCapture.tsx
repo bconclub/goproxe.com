@@ -7,6 +7,7 @@ import { submitLead } from '../../lib/leads';
 import { getStoredUser, storeUserProfile } from '../../lib/chatLocalStorage';
 import { detectMarket } from '../../lib/market';
 import { businessProblem, websiteProblem } from '../../lib/leadFields';
+import { CALLS_PAUSED } from '../../lib/callsPaused';
 
 /**
  * Hero call capture. Z, 14 Oct 2026: no more number-only calls. "Call me
@@ -116,7 +117,7 @@ export default function HeroPhoneCapture() {
     const typedSite = (siteRef.current?.value ?? site).trim();
     setName(typedName); setPhone(typedPhone); setBrand(typedBrand); setSite(typedSite);
     if (!typedName) {
-      setError('Your name, so PROXe knows who it is calling.');
+      setError(CALLS_PAUSED ? 'Your name, so PROXe knows who it is talking to.' : 'Your name, so PROXe knows who it is calling.');
       track('form_error', { form: 'hero_phone', field: 'name', reason: 'empty' });
       nameRef.current?.focus();
       return;
@@ -165,6 +166,11 @@ export default function HeroPhoneCapture() {
 
     if (!res?.ok) {
       const reason = res?.reason ?? 'unknown';
+      if (reason === 'whatsapp') {
+        track('callback_blocked', { reason });
+        setStep('ringing');
+        return;
+      }
       if (reason === 'recently_called' || reason === 'night') track('callback_blocked', { reason });
       else track('callback_failed', { reason, market });
       setError(
@@ -193,7 +199,9 @@ export default function HeroPhoneCapture() {
   if (step === 'ringing') {
     return (
       <div className="hq-ringing" role="status" aria-live="polite">
-        {!settled ? (
+        {CALLS_PAUSED ? (
+          <span><strong>Thanks, we have your details.</strong> PROXe will message you on WhatsApp in a few minutes.</span>
+        ) : !settled ? (
           <>
             <span className="hq-phone" aria-hidden="true"><PhoneIcon /></span>
             <span><strong>PROXe is calling you now.</strong> Pick up.</span>
@@ -208,10 +216,10 @@ export default function HeroPhoneCapture() {
   const calling = step === 'calling';
   const host = mounted ? ((document.querySelector('.proxe-root') as HTMLElement | null) ?? document.body) : null;
   const popup = (step === 'details' || calling) && host ? createPortal(
-    <div className="wag-backdrop" role="dialog" aria-modal="true" aria-label="Get a call from PROXe" onClick={() => { if (!calling) setStep('phone'); }}>
+    <div className="wag-backdrop" role="dialog" aria-modal="true" aria-label={CALLS_PAUSED ? 'Get a WhatsApp from PROXe' : 'Get a call from PROXe'} onClick={() => { if (!calling) setStep('phone'); }}>
       <form className="wag-card" onClick={(e) => e.stopPropagation()} onSubmit={submit} noValidate>
         <div className="wag-head">
-          <h3 className="wag-title">PROXe will call you</h3>
+          <h3 className="wag-title">{CALLS_PAUSED ? 'PROXe will message you' : 'PROXe will call you'}</h3>
           <button type="button" className="wag-x" onClick={() => setStep('phone')} aria-label="Close" disabled={calling}>×</button>
         </div>
         <label className="wag-label" htmlFor="hq-name">Your name</label>
@@ -235,9 +243,9 @@ export default function HeroPhoneCapture() {
           placeholder="yourbusiness.com or @yourbusiness" autoComplete="url" inputMode="url" maxLength={200} />
         {error && <p className="wag-err" role="alert">{error}</p>}
         <button type="submit" className="wag-go" disabled={calling} aria-busy={calling}>
-          {calling ? <><span className="hq-spin" aria-hidden="true" /> Calling</> : <><PhoneIcon size={18} /> Call me now</>}
+          {calling ? <><span className="hq-spin" aria-hidden="true" /> {CALLS_PAUSED ? 'Sending' : 'Calling'}</> : CALLS_PAUSED ? <>WhatsApp me now</> : <><PhoneIcon size={18} /> Call me now</>}
         </button>
-        {calling && <p className="hq-dialing" role="status" aria-live="polite">Connecting your call. PROXe will ring you in a few seconds.</p>}
+        {calling && !CALLS_PAUSED && <p className="hq-dialing" role="status" aria-live="polite">Connecting your call. PROXe will ring you in a few seconds.</p>}
       </form>
     </div>,
     host,
@@ -246,7 +254,7 @@ export default function HeroPhoneCapture() {
   return (
     <div className="hq">
       {popup}
-      <form className="hq-row hq-row--callback" onSubmit={openDetails} autoComplete="off" noValidate aria-label="Get a call from PROXe">
+      <form className="hq-row hq-row--callback" onSubmit={openDetails} autoComplete="off" noValidate aria-label={CALLS_PAUSED ? 'Get a WhatsApp from PROXe' : 'Get a call from PROXe'}>
         <label className={'hq-field hq-field--phone' + (calling ? ' hq-field--calling' : '')}>
           {market === 'inr' && <span className="hq-cc" aria-hidden="true">+91</span>}
           <input ref={phoneRef} id="hero-phone" type="tel" inputMode="tel" autoComplete="tel" className="hq-input"
@@ -254,7 +262,7 @@ export default function HeroPhoneCapture() {
             readOnly={calling} aria-label="Your mobile number" aria-invalid={!!error} />
         </label>
         <button type="submit" className="hq-go" disabled={calling} aria-busy={calling}>
-          {calling ? <><span className="hq-spin" aria-hidden="true" /> Calling</> : <><PhoneIcon size={18} /> Call me back</>}
+          {calling ? <><span className="hq-spin" aria-hidden="true" /> {CALLS_PAUSED ? 'Sending' : 'Calling'}</> : CALLS_PAUSED ? <>WhatsApp me</> : <><PhoneIcon size={18} /> Call me back</>}
         </button>
       </form>
       {error && step === 'phone' && <p className="hq-error" role="alert">{error}</p>}

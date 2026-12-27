@@ -1,5 +1,6 @@
 import { spokenBusinessName } from '../../lib/spokenBusinessName'
 import { NextResponse } from 'next/server'
+import { CALLS_PAUSED } from '../../lib/callsPaused'
 import { introLine } from '../../lib/bdrOpeners'
 import { isQuiet, nextOpenTime } from '../../lib/quietHours'
 import { hasBdrSession, isBdrSameOrigin } from '../../lib/bdrSession'
@@ -84,6 +85,7 @@ export async function POST(request: Request) {
   }
   if (manual && !isBdrSameOrigin(request)) return NextResponse.json({ ok: false, reason: 'forbidden' }, { status: 403 })
   const caller = manual ? 'bdr' : 'bot'
+  if (CALLS_PAUSED) return NextResponse.json({ ok: false, reason: 'paused' }, { status: 409 })
   // PAUSE (Z, 26 Oct 2026, 4:5x PM: "pause the calls until we figure this
   // out"): automated dials are refused here, whoever sends them. Manual dials
   // from the signed-in /bdr page still go, for testing. Flip back to resume.

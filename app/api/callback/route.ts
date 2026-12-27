@@ -1,6 +1,7 @@
 import { looksLikeJunkText } from '../../lib/junkLead'
 import { businessProblem, websiteProblem } from '../../lib/leadFields'
 import { NextResponse } from 'next/server'
+import { CALLS_PAUSED } from '../../lib/callsPaused'
 import { lastCallbackAt, recordCallbackDial, scheduleCallback } from '../../lib/leadsSupabase'
 import { isQuiet, nextOpenLabel, nextOpenTime } from '../../lib/quietHours'
 
@@ -139,6 +140,8 @@ function toE164(raw: string, market: string): string | null {
 }
 
 export async function POST(request: Request) {
+  // The lead is saved by /api/lead; the welcome goes out on WhatsApp instead of a call.
+  if (CALLS_PAUSED) return NextResponse.json({ ok: false, reason: 'whatsapp' })
   if (!API_KEY) {
     console.error('[api/callback] ELEVENLABS_API_KEY not set — cannot dial')
     return NextResponse.json({ ok: false, reason: 'not_configured' }, { status: 503 })

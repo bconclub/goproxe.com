@@ -7,6 +7,7 @@ import { storeUserProfile, getStoredUser } from '../../lib/chatLocalStorage';
 import { track, trackLead } from '../../lib/analytics';
 import { submitLead } from '../../lib/leads';
 import { businessProblem, websiteProblem } from '../../lib/leadFields';
+import { CALLS_PAUSED } from '../../lib/callsPaused';
 
 // The real self-serve setup (reads the website, builds the knowledge base).
 // Z, 3 Oct 2026: Deploy must land here, not on the site's placeholder form.
@@ -202,10 +203,10 @@ export default function DeployModal({ isOpen, onClose, onFormSubmit, source = 'u
               <h2 className={styles.modalTitle}>{isSales ? 'Talk to sales' : unlocked ? `Thanks${formData.name.trim() ? `, ${formData.name.trim().split(' ')[0]}` : ''}` : 'Get PROXe for your business'}</h2>
               <p className={styles.modalSubtitle}>
                 {isSales
-                  ? 'Your name, number, business and website. We will call you back.'
+                  ? (CALLS_PAUSED ? 'Your name, number, business and website. We will message you on WhatsApp.' : 'Your name, number, business and website. We will call you back.')
                   : unlocked
-                    ? 'PROXe will call you in a few minutes and send the details on WhatsApp.'
-                    : 'Your name, number, business and website. PROXe calls you in a few minutes.'}
+                    ? (CALLS_PAUSED ? 'PROXe will message you on WhatsApp in a few minutes with the details.' : 'PROXe will call you in a few minutes and send the details on WhatsApp.')
+                    : CALLS_PAUSED ? 'Your name, number, business and website. PROXe messages you on WhatsApp in a few minutes.' : 'Your name, number, business and website. PROXe calls you in a few minutes.'}
               </p>
             </div>
 
@@ -271,7 +272,7 @@ export default function DeployModal({ isOpen, onClose, onFormSubmit, source = 'u
 
               {!(unlocked && !isSales) && (
                 <button type="submit" className={styles.submitButton} disabled={isSubmitting}>
-                  {isSubmitting ? 'Saving…' : isSales ? 'Call me back →' : 'Get PROXe →'}
+                  {isSubmitting ? 'Saving…' : isSales ? (CALLS_PAUSED ? 'WhatsApp me →' : 'Call me back →') : 'Get PROXe →'}
                 </button>
               )}
             </form>
