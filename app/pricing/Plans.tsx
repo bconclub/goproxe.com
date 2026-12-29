@@ -75,7 +75,12 @@ export default function Plans({ location }: { location: string }) {
           </article>
         </section>
         <div className={s.termsNote}>
-          <span>Prices exclude {GST_PERCENT}% GST.</span>
+          <span>
+            Prices exclude {GST_PERCENT}% GST. Outside India?{' '}
+            <Link href="/onboarding/international" style={{ color: 'inherit', textDecoration: 'underline', textUnderlineOffset: 3 }} onClick={() => track('plan_select', { plan: 'core', term: 'monthly', market: 'usd', location: `${location}_international` })}>
+              PROXe International, ${PRICING.core_price.USD / 100} a month
+            </Link>
+          </span>
           <CallMeNowButton source={`${location}_call`} onBookInstead={() => openModal(`${location}_call`)} className={s.ctaCall} />
         </div>
     </div>

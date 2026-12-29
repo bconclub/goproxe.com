@@ -10,7 +10,7 @@ import {
 } from '../../lib/dodo'
 import { markCheckoutStarted } from '../../lib/leadsSupabase'
 import { razorpayConfigured, createPlan, createSubscription, cleanNotes } from '../../lib/razorpay'
-import { formatMoney, parseLineMonthly, parseTerm, termQuote, TERMS } from '../../lib/billing/pricing'
+import { quote, formatMoney, parseLineMonthly, parseTerm, termQuote, TERMS } from '../../lib/billing/pricing'
 import { needsBankTier, createBankMandate } from '../../lib/billing/bank'
 
 /**
@@ -19,7 +19,8 @@ import { needsBankTier, createBankMandate } from '../../lib/billing/bank'
  * PROVIDER CHOICE, in one place: market 'inr' AND `razorpayConfigured()`
  * (RAZORPAY_KEY_ID + RAZORPAY_KEY_SECRET both set) → Razorpay subscription,
  * `checkoutUrl` is its hosted authorisation link. Everything else (USD, or INR
- * with no Razorpay keys) → the Dodo path below, untouched. A Razorpay failure
+ * with no Razorpay keys) → the Dodo path below, untouched. One exception (Z,
+ * 29 Dec 2026): a USD free trial (/onboarding/international) is Razorpay too. A Razorpay failure
  * does NOT fall back to Dodo: the two tax the sale differently, and the buyer
  * was already shown Razorpay's total.
  *
@@ -140,6 +141,11 @@ export async function POST(request: Request) {
   const market: Market = body.market === 'usd' ? 'usd' : 'inr'
   if (market === 'inr' && razorpayConfigured()) {
     return razorpayCheckout(body)
+  }
+  // Never let a USD trial reach Dodo below: it ignores `trial` and would charge today.
+  if (market === 'usd' && body.trial === true) {
+    if (!razorpayConfigured()) return NextResponse.json({ ok: false, reason: 'not_configured' })
+    return razorpayUsdTrial(body)
   }
   // 3-month and yearly terms exist only on Razorpay (INR).
   if (body.startAt) {
@@ -335,6 +341,64 @@ export async function POST(request: Request) {
     })
   } catch (err) {
     console.error('[api/checkout] session creation failed', err)
+    return NextResponse.json({ ok: false, reason: 'checkout_failed' }, { status: 502 })
+  }
+}
+
+/**
+ * USD free trial on Razorpay (/onboarding/international). The included seats
+ * only, monthly only, no GST. Card only: Razorpay takes foreign currency on
+ * nothing else. The first charge lands TRIAL_DAYS after the buyer submits.
+ */
+async function razorpayUsdTrial(body: CheckoutPayload) {
+  if (parseTerm(body.term) !== 'monthly') {
+    return NextResponse.json({ ok: false, reason: 'term_not_offered' }, { status: 400 })
+  }
+  if (body.startAt || body.lineMonthlyMinor) {
+    return NextResponse.json({ ok: false, reason: 'not_offered' }, { status: 400 })
+  }
+  const q = quote({ seats: INCLUDED_SEATS, currency: 'USD', tax_mode: 'international' })
+  const email = body.email?.trim() || null
+  const phone = normalizeE164(body.phone, 'usd')
+  const firstChargeAt = Math.floor(Date.now() / 1000) + TRIAL_DAYS * 86400
+  const notes = cleanNotes({
+    trial_until: new Date(firstChargeAt * 1000).toISOString().slice(0, 10),
+    market: 'usd',
+    seats: q.seats,
+    source: body.source?.trim() || 'trial_page_international',
+    tax_mode: 'international',
+    subtotal_minor: q.subtotal,
+    total_minor: q.grand_total,
+    brand_name: body.brandName?.trim() || null,
+    email,
+    name: body.name?.trim() || null,
+    phone,
+  })
+  try {
+    const plan = await createPlan({
+      name: 'PROXe International',
+      description: `${formatMoney(q.grand_total, 'USD')}, billed monthly`,
+      amountMinor: q.grand_total,
+      currency: 'USD',
+      notes,
+    })
+    const sub = await createSubscription({ planId: plan.id, notes, startAt: firstChargeAt, notifyEmail: email, notifyPhone: phone })
+    if (!sub.short_url) {
+      console.error('[api/checkout] razorpay USD subscription created without a short_url', sub.id)
+      return NextResponse.json({ ok: false, reason: 'no_checkout_url' }, { status: 502 })
+    }
+    await markCheckoutStarted({ email, sessionId: sub.id, market: 'usd', source: body.source ?? null, provider: 'razorpay' })
+    return NextResponse.json({
+      ok: true,
+      checkoutUrl: sub.short_url,
+      sessionId: sub.id,
+      provider: 'razorpay',
+      subscriptionId: sub.id,
+      startAt: new Date(firstChargeAt * 1000).toISOString(),
+    })
+  } catch (err) {
+    const e = err as { status?: number; code?: string | null; message?: string }
+    console.error('[api/checkout] razorpay USD trial failed', e?.status, e?.code, e?.message)
     return NextResponse.json({ ok: false, reason: 'checkout_failed' }, { status: 502 })
   }
 }

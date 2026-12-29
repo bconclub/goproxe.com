@@ -214,6 +214,29 @@ const pay = (status, extra = {}) => ({ id: 'pay_' + status, amount: 1179882, cur
     assert.equal(res.status, 502); assert.equal((await res.json()).reason, 'checkout_failed'); assert.equal(dodoCalls.length, 0)
   })
 
+  await check('checkout: a USD trial is a $149 USD Razorpay plan, first charge 7 days out, no GST, no Dodo', async () => {
+    const calls = []; const { post, dodoCalls } = checkout(KEYS, calls)
+    const before = Math.floor(Date.now() / 1000)
+    const r = await (await post({ market: 'usd', trial: true, seats: 9, email: 'buyer@example.com', phone: '+971 50 123 4567', brandName: 'Unit LLC', gstin: '29AABCU9603R1ZM' })).json()
+    assert.equal(r.ok, true); assert.equal(r.provider, 'razorpay'); assert.equal(dodoCalls.length, 0)
+    const [plan, sub] = calls.filter((c) => c.url)
+    const p = typeof plan.body === 'string' ? JSON.parse(plan.body) : plan.body, b = typeof sub.body === 'string' ? JSON.parse(sub.body) : sub.body
+    assert.equal(p.item.amount, 14900); assert.equal(p.item.currency, 'USD'); assert.equal(p.period, 'monthly'); assert.equal(p.interval, 1)
+    assert.ok(b.start_at >= before + 7 * 86400 && b.start_at <= before + 7 * 86400 + 5)
+    assert.equal(b.notes.market, 'usd'); assert.equal(b.notes.seats, '2'); assert.equal(b.notes.phone, '+971501234567')
+    assert.equal(b.notes.gstin, undefined); assert.equal(b.notes.gst_minor, undefined)
+  })
+  await check('checkout: a USD trial without Razorpay keys, or on another term, is refused and never reaches Dodo', async () => {
+    const off = checkout({}, []); const r = await (await off.post({ market: 'usd', trial: true })).json()
+    assert.equal(r.ok, false); assert.equal(off.dodoCalls.length, 0)
+    const on = checkout(KEYS, []); assert.equal((await on.post({ market: 'usd', trial: true, term: 'yearly' })).status, 400); assert.equal(on.dodoCalls.length, 0)
+  })
+  await check('checkout: plain USD (no trial) still goes to Dodo', async () => {
+    const calls = []; const { post, dodoCalls } = checkout(KEYS, calls)
+    assert.equal((await (await post({ market: 'usd', seats: 2 })).json()).ok, true)
+    assert.equal(dodoCalls.length, 1); assert.equal(calls.filter((c) => c.url).length, 0)
+  })
+
   // ── webhook route ──────────────────────────────────────────────────────────
   const webhook = (env) => {
     const stopped = [], dodo = { subscriptions: { retrieve: async (id) => ({ subscription_id: id, status: 'active' }) } }

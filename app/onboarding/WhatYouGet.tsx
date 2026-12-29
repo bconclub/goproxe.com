@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useDeployModal } from '../contexts/DeployModalContext'
 import { track } from '../lib/analytics'
-import { TERMS, type BillingTerm } from '../lib/billing/pricing'
+import { PRICING, TERMS, type BillingTerm } from '../lib/billing/pricing'
 import { CORE_ALLOWANCE, CORE_DIALER_MINUTES, HIGHER_PLAN, inr, num } from '../lib/billing/plan'
 
 /**
@@ -20,7 +20,7 @@ const TABS: { id: Pack; name: string }[] = [
   { id: 'enterprise', name: 'Enterprise' },
 ]
 
-export default function WhatYouGet({ term }: { term: BillingTerm }) {
+export default function WhatYouGet({ term, intl = false }: { term: BillingTerm; intl?: boolean }) {
   const { openModal } = useDeployModal()
   const [pack, setPack] = useState<Pack>('core')
 
@@ -35,7 +35,7 @@ export default function WhatYouGet({ term }: { term: BillingTerm }) {
         [num(CORE_DIALER_MINUTES), 'Dialer minutes'],
         [String(CORE_ALLOWANCE.seats), <>Team seats +<br />1 super admin</>],
       ],
-      line: `${inr(TERMS[term].core_monthly_inr / 100)} a month + GST${billed}`,
+      line: intl ? `$${PRICING.core_price.USD / 100} a month` : `${inr(TERMS[term].core_monthly_inr / 100)} a month + GST${billed}`,
     },
     higher: {
       stats: [
@@ -60,11 +60,12 @@ export default function WhatYouGet({ term }: { term: BillingTerm }) {
     <section className="section metrics" aria-labelledby="metrics-heading">
       <div className="container">
         <h2 className="section-title" id="metrics-heading">What you get</h2>
-        <div className="pack-tabs" role="group" aria-label="Package">
+        {/* Only the 1,000 plan has a dollar price. */}
+        {intl ? null : <div className="pack-tabs" role="group" aria-label="Package">
           {TABS.map((t) => (
             <button key={t.id} type="button" aria-pressed={t.id === pack} onClick={() => setPack(t.id)}>{t.name}</button>
           ))}
-        </div>
+        </div>}
         <div aria-live="polite">
           <dl className="metric-grid" data-n={v.stats.length} key={pack}>
             {v.stats.map(([n, label]) => (

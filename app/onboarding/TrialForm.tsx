@@ -27,6 +27,7 @@ const PLANS: { term: BillingTerm; name: string; save?: string; note: string; rec
 
 
 
+const USD_MONTHLY = `$${PRICING.core_price.USD / 100}`
 const rupees = (minor: number) => formatMoney(minor, 'INR')
 
 function dayEight(): string {
@@ -36,13 +37,18 @@ function dayEight(): string {
 
 type Field = 'name' | 'business' | 'email' | 'phone' | 'street' | 'city' | 'state' | 'pin'
 
-export default function TrialForm() {
+/**
+ * `market="usd"` is /onboarding/international (Z, 29 Dec 2026): the same page in
+ * dollars, one monthly plan, no GST fields, phone with its country code.
+ */
+export default function TrialForm({ market = 'inr' }: { market?: 'inr' | 'usd' }) {
+  const intl = market === 'usd'
   const [term, setTerm] = useState<BillingTerm>('monthly')
   // /pricing sends the term picked there (?term=quarterly). Monthly stays the default.
   useEffect(() => {
     const raw = new URLSearchParams(window.location.search).get('term')
-    if (raw) setTerm(parseTerm(raw))
-  }, [])
+    if (raw && !intl) setTerm(parseTerm(raw))
+  }, [intl])
   const [f, setF] = useState<Record<Field, string>>({
     name: '', business: '', email: '', phone: '', street: '', city: '', state: '', pin: '',
   })
@@ -61,7 +67,9 @@ export default function TrialForm() {
   if (f.name.trim().length < 2) problems.name = 'Enter your full name'
   if (f.business.trim().length < 2) problems.business = 'Enter your business name'
   if (!/^\S+@\S+\.\S+$/.test(f.email.trim())) problems.email = 'Enter a valid email'
-  if (f.phone.replace(/\D/g, '').length !== 10) problems.phone = 'Enter a 10-digit mobile number'
+  if (intl) {
+    if (!/^\+\d{8,15}$/.test(f.phone.replace(/[\s()-]/g, ''))) problems.phone = 'Start with your country code, like +971'
+  } else if (f.phone.replace(/\D/g, '').length !== 10) problems.phone = 'Enter a 10-digit mobile number'
   if (gstinTyped) {
     // A GST invoice needs the registered billing address; without a GSTIN we skip it.
     if (f.street.trim().length < 4) problems.street = 'Enter your billing address'
@@ -83,15 +91,15 @@ export default function TrialForm() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          market: 'inr',
+          market,
           seats: PRICING.included_seats,
           term,
           trial: true,
-          source: 'trial_page',
+          source: intl ? 'trial_page_international' : 'trial_page',
           name: f.name.trim(),
           brandName: f.business.trim(),
           email: f.email.trim(),
-          phone: `+91${f.phone.replace(/\D/g, '')}`,
+          phone: `${intl ? '+' : '+91'}${f.phone.replace(/\D/g, '')}`,
           gstin: gstinTyped ? gstin.trim().toUpperCase() : undefined,
           address: gstinTyped ? `${f.street.trim()}, ${f.city.trim()}, ${f.state} ${f.pin.trim()}` : undefined,
         }),
@@ -138,7 +146,19 @@ export default function TrialForm() {
               </h1>
               <p>Get 1,000 managed leads, AI voice and dialer minutes, and every channel in one inbox. Free until {dayEight()}, cancel anytime before.</p>
                 <div className="plans" role="radiogroup" aria-label="Choose your plan">
-                  {PLANS.map((p) => (
+                  {intl ? (
+                    <button type="button" role="radio" aria-checked className="plan on">
+                      <span className="radio" aria-hidden />
+                      <span className="plan-main">
+                        <span className="plan-name">PROXe International</span>
+                        <small>Billed monthly</small>
+                      </span>
+                      <span className="plan-price">
+                        <strong>{USD_MONTHLY}</strong>
+                        <small>/month</small>
+                      </span>
+                    </button>
+                  ) : PLANS.map((p) => (
                     <button key={p.term} type="button" role="radio" aria-checked={p.term === term} className={`plan${p.term === term ? ' on' : ''}${p.recommended ? ' rec' : ''}`} onClick={() => setTerm(p.term)}>
                       {p.recommended ? <span className="rec-tag">Recommended</span> : null}
                       <span className="radio" aria-hidden />
@@ -163,7 +183,7 @@ export default function TrialForm() {
                 </span>
                 <span className="trust-item">
                   <svg className="line-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-invoice" /></svg>
-                  GST invoice by email
+                  {intl ? 'Invoice by email' : 'GST invoice by email'}
                 </span>
               </div>
             </div>
@@ -189,19 +209,19 @@ export default function TrialForm() {
                   <div className="field">
                     <label htmlFor="phone">Phone *</label>
                     <div className="phone-field">
-                      <span className="phone-prefix" aria-hidden="true">+91</span>
-                      <input id="phone" type="tel" inputMode="numeric" value={f.phone} onChange={set('phone')} autoComplete="tel-national" placeholder="10-digit number" maxLength={10} />
+                      {intl ? null : <span className="phone-prefix" aria-hidden="true">+91</span>}
+                      <input id="phone" type="tel" inputMode={intl ? 'tel' : 'numeric'} value={f.phone} onChange={set('phone')} autoComplete={intl ? 'tel' : 'tel-national'} placeholder={intl ? '+971 50 123 4567' : '10-digit number'} maxLength={intl ? 22 : 10} />
                     </div>
                     {show('phone')}
                   </div>
                 </div>
-                <div className="field">
+                {intl ? null : <div className="field">
                   <label htmlFor="gstin">
                     GSTIN <span className="optional">(optional, for a GST invoice)</span>
                   </label>
                   <input id="gstin" value={gstin} onChange={(e) => setGstin(e.target.value.toUpperCase())} placeholder="Enter your GSTIN" maxLength={15} spellCheck={false} />
                   {show('gstin')}
-                </div>
+                </div>}
                 {gstinTyped ? (
                   <>
                     <div className="field">
@@ -237,16 +257,16 @@ export default function TrialForm() {
 
               <div className="payment-summary">
                 <h3>
-                  Pay today <span>₹0</span>
+                  Pay today <span>{intl ? '$0' : '₹0'}</span>
                 </h3>
                 <p>
-                  From {dayEight()}: <strong>{rupees(q.grand_total)}{term === 'monthly' ? '/month' : ` every ${TERMS[term].months} months`}</strong> incl. GST
+                  From {dayEight()}: {intl ? <strong>{USD_MONTHLY}/month</strong> : <><strong>{rupees(q.grand_total)}{term === 'monthly' ? '/month' : ` every ${TERMS[term].months} months`}</strong> incl. GST</>}
                 </p>
                 {error ? <p className="form-error">{error}</p> : null}
                 <button type="submit" className="button" disabled={busy}>
                   {busy ? 'Opening Razorpay…' : `Start ${TRIAL_DAYS}-day free trial`}
                 </button>
-                <p className="refund-note">We take a ₹5 check and refund it in full. Cancel before day 8 and you pay nothing.</p>
+                <p className="refund-note">{intl ? 'We take a $0.10 card check and refund it in full.' : 'We take a ₹5 check and refund it in full.'} Cancel before day 8 and you pay nothing.</p>
               </div>
             </form>
           </div>
@@ -263,7 +283,7 @@ export default function TrialForm() {
           </div>
         </section>
 
-        <WhatYouGet term={term} />
+        <WhatYouGet term={term} intl={intl} />
 
         <Channels />
 
