@@ -24,6 +24,12 @@ export function middleware(req: NextRequest) {
     const { pathname, search } = req.nextUrl
     return NextResponse.redirect(`https://goproxe.com${pathname}${search}`, 301)
   }
+  // The same site on proxe.si (Z, 31 Dec 2026). Pages still name goproxe.com as
+  // the canonical address until the switch, so search engines see one site.
+  if (host === 'www.proxe.si') {
+    const { pathname, search } = req.nextUrl
+    return NextResponse.redirect(`https://proxe.si${pathname}${search}`, 301)
+  }
 
   // The demo stays unreachable by direct path on the MAIN host - distribution
   // is warm-leads-only through demo.goproxe.com links. localhost is exempt so
@@ -31,7 +37,7 @@ export function middleware(req: NextRequest) {
   const isLocal = host === 'localhost' || host.startsWith('127.') || host.endsWith('.localhost')
   if (!host.startsWith('demo.') && !isLocal) {
     if (req.nextUrl.pathname.startsWith('/demo')) {
-      return NextResponse.redirect('https://goproxe.com/', 301)
+      return NextResponse.redirect(host === 'proxe.si' ? 'https://proxe.si/' : 'https://goproxe.com/', 301)
     }
     return NextResponse.next()
   }

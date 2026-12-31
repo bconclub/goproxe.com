@@ -22,5 +22,7 @@ assert.equal(session.hasBdrSession(new Request('https://dial.test', { headers: {
 assert.equal(session.isBdrOperator(new Request('https://dial.test', { headers: { authorization: 'Bearer bot-key' } })), true)
 assert.equal(session.isBdrOperator(new Request('https://dial.test', { headers: { authorization: 'Bearer test-secret' } })), false)
 assert.equal(session.isBdrSameOrigin(new Request('http://internal:3002', { headers: { origin: 'https://goproxe.com' } })), true)
+assert.equal(session.isBdrSameOrigin(new Request('http://internal:3002', { headers: { origin: 'https://proxe.si' } })), true)
+assert.equal(session.isBdrSameOrigin(new Request('http://internal:3002', { headers: { origin: 'https://dhotipoint.proxe.si' } })), false)
 assert.equal(session.isBdrSameOrigin(new Request('http://internal:3002', { headers: { origin: 'https://evil.example' } })), false)
 console.log('8 BDR session checks passed')

@@ -51,6 +51,6 @@ export function isBdrSameOrigin(req: Request) {
     const from = new URL(origin)
     const target = new URL(req.url)
     if (process.env.NODE_ENV !== 'production') return from.origin === target.origin
-    return from.protocol === 'https:' && ['goproxe.com', 'www.goproxe.com'].includes(from.host)
+    return from.protocol === 'https:' && ['goproxe.com', 'www.goproxe.com', 'proxe.si', 'www.proxe.si'].includes(from.host)
   } catch { return false }
 }
