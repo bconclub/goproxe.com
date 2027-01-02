@@ -50,7 +50,8 @@ export default function HeroPhoneCapture() {
   const [step, setStep] = useState<Step>('phone');
   const [error, setError] = useState('');
   const [settled, setSettled] = useState(false);
-  const [market, setMarket] = useState<'inr' | 'usd'>('inr');
+  // Neutral until we know where they are, so +91 never shows to someone abroad.
+  const [market, setMarket] = useState<'inr' | 'usd'>('usd');
   const startedRef = useRef(false);
   const savedRef = useRef<{ phone: string; eventId: string } | null>(null);
   const phoneRef = useRef<HTMLInputElement>(null);

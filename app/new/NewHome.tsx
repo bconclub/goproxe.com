@@ -63,6 +63,7 @@ export default function NewHome() {
   const { openModal } = useDeployModal()
   const [term, setTerm] = useState<BillingTerm>('monthly')
   const [market, setMarket] = useState<Market>('inr')
+  const [placed, setPlaced] = useState(false)
   const [step, setStep] = useState(0)
   const [lit, setLit] = useState(true)
   const [music, setMusic] = useState(false)
@@ -73,7 +74,7 @@ export default function NewHome() {
   // Which ad brought them: saved on landing, before they open any other page.
   useEffect(() => { captureAttribution() }, [])
   // Correct the market before the first paint, so nobody sees rupees turn into dollars.
-  useIsoLayoutEffect(() => { setMarket(detectMarket()) }, [])
+  useIsoLayoutEffect(() => { setMarket(detectMarket()); setPlaced(true) }, [])
   useEffect(() => (root.current ? startMotion(root.current) : undefined), [])
   useEffect(() => {
     if (!price.current) return
@@ -209,7 +210,7 @@ export default function NewHome() {
 
       <section className="price" id="pricing" ref={price}>
         <div className="tray" data-act="saunf"><img src={IMG + 'v-tray.webp'} alt="A steel bill tray with a bowl of coloured saunf" />
-          <div className="print" key={term}>
+          <div className="print" key={term} style={placed ? undefined : { visibility: 'hidden' }}>
             <img src={IMG + 'logo-ink.png'} alt="PROXe" />
             {india ? <>
               <div className="big"><b>{inr(TERMS[term].core_monthly_inr / 100)}</b>a month, up to {num(CORE_ALLOWANCE.leads)} leads</div>

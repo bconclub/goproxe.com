@@ -1607,7 +1607,7 @@ export default function ProxeLanding() {
             />
             <FaqItem
               question="What happens if I go over 1,000 leads in a month?"
-              answer="Nothing goes silent. PROXe keeps replying to every lead by text, and you can add a pack of extra leads or extra voice minutes, valid for 6 months. If you need more every month, the 3,000-lead plan is ₹27,999 a month. No lead is ever dropped for hitting a limit."
+              answer="Nothing goes silent. PROXe keeps replying to every lead by text, and you can add a pack of extra leads or extra voice minutes, valid for 6 months. If you need more every month, there is a 3,000-lead plan. No lead is ever dropped for hitting a limit."
             />
             <FaqItem
               question="What counts as a lead?"

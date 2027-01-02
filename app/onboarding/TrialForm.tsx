@@ -38,12 +38,14 @@ function dayEight(): string {
 type Field = 'name' | 'business' | 'email' | 'phone' | 'street' | 'city' | 'state' | 'pin'
 
 /**
- * One page for everyone (Z, 2 Jan 2027). The Country field is filled in from
- * where the visitor is; it decides the currency, the tax line and the tax
- * number field, and nothing else. `?country=AE` opens it as a given country.
+ * One page for everyone, one check (Z, 2 Jan 2027): is the visitor in India?
+ * If so, rupees and GST. If not, dollars, and nothing Indian on the page. The
+ * Country field shows only outside India and decides the tax line, nothing
+ * else. `?country=AE` opens the page as a given country.
  */
 export default function TrialForm() {
-  const [country, setCountry] = useState('IN')
+  // Unknown until the page is on the device: the HTML itself carries nothing that belongs to one country.
+  const [country, setCountry] = useState('')
   // Prices stay hidden until the country is known, so nobody sees rupees turn into dollars.
   const [placed, setPlaced] = useState(false)
   useIsoLayoutEffect(() => {
@@ -58,8 +60,6 @@ export default function TrialForm() {
   const pickCountry = (code: string) => {
     setCountry(code)
     setTaxId('')
-    setGstin('')
-    setF((prev) => ({ ...prev, phone: '' }))
   }
   const hideUntilPlaced = placed ? undefined : ({ visibility: 'hidden' } as const)
   const [term, setTerm] = useState<BillingTerm>('monthly')
@@ -213,14 +213,14 @@ export default function TrialForm() {
                   <input id="business-name" value={f.business} onChange={set('business')} autoComplete="organization" placeholder="Enter your business name" maxLength={160} />
                   {show('business')}
                 </div>
-                <div className="field">
+                {intl ? <div className="field">
                   <label htmlFor="country">Country *</label>
                   <select id="country" value={country} onChange={(e) => pickCountry(e.target.value)} autoComplete="off" style={hideUntilPlaced}>
                     <option value="" disabled>Select your country</option>
-                    {COUNTRIES.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+                    {COUNTRIES.filter(([code]) => code !== 'IN').map(([code, name]) => <option key={code} value={code}>{name}</option>)}
                   </select>
                   {show('country')}
-                </div>
+                </div> : null}
                 <div className="field-row">
                   <div className="field">
                     <label htmlFor="work-email">Work email *</label>

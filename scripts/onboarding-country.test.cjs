@@ -27,7 +27,12 @@ async function visit(browser, place, width) {
   // The link already shared must land on the one page.
   await page.goto(base + '/onboarding/international', { waitUntil: 'domcontentloaded' }); await ready()
   assert.equal(new URL(page.url()).pathname, '/onboarding', at)
-  assert.equal(await page.locator('#country').inputValue(), place.country, at)
+  // India has no country to pick; someone abroad sees theirs and is never offered India.
+  if (india) assert.equal(await page.locator('#country').count(), 0, at)
+  else {
+    assert.equal(await page.locator('#country').inputValue(), place.country, at)
+    assert.equal(await page.locator('#country option[value="IN"]').count(), 0, at)
+  }
   const text = await page.locator('main').innerText()
   for (const t of ['Monthly', '3 months', '12 months', 'Save 10%', 'Save 20%', 'Recommended', ...(india ? ['₹9,999', '₹8,999', '₹7,999', 'incl. GST'] : ['$149', '$134', '$119', place.tax])]) assert.ok(text.includes(t), `${at}: missing ${t}`)
   if (!india) assert.ok(!INDIAN.test(text), `${at}: ${INDIAN.exec(text)}`)
@@ -42,9 +47,11 @@ async function visit(browser, place, width) {
   await page.locator('form button[type=submit]').click(); await page.locator('.form-error').waitFor()
   assert.equal(sent.length, 1, at)
   assert.equal(sent[0].country, place.country); assert.equal(sent[0].market, india ? 'inr' : 'usd'); assert.equal(sent[0].term, 'yearly'); assert.equal(sent[0].trial, true)
-  // Changing the country changes the price with it.
-  await page.locator('#country').selectOption(india ? 'AE' : 'IN')
-  assert.ok((await page.locator('.plans').innerText()).includes(india ? '$149' : '₹9,999'), at)
+  if (!india) {
+    await page.locator('#country').selectOption('QA')
+    assert.ok((await page.locator('.payment-summary').innerText()).includes('no VAT in Qatar'), at)
+    assert.ok((await page.locator('.plans').innerText()).includes('$149'), at)
+  }
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `${at}: sideways scroll`)
 
   for (const path of ['/pricing', '/', '/new']) {
@@ -61,10 +68,22 @@ async function visit(browser, place, width) {
   console.log(at + ' passed'); await ctx.close()
 }
 
+/** What a slow phone shows before the page's code has run: nothing that belongs to India. */
+async function firstPaint(browser) {
+  const ctx = await browser.newContext({ javaScriptEnabled: false }); const page = await ctx.newPage()
+  for (const path of ['/onboarding', '/pricing', '/', '/new']) {
+    await page.goto(base + path, { waitUntil: 'domcontentloaded' })
+    const t = await page.locator('body').innerText()
+    const hit = /₹|GST|\+91|IndiaMART|Justdial|Rest of world/i.exec(t)
+    assert.ok(!hit, `${path} before load shows "${hit && t.slice(Math.max(0, hit.index - 60), hit.index + 40)}"`)
+  }
+  console.log('first paint passed'); await ctx.close()
+}
+
 ;(async () => {
   const browser = await chromium.launch({ headless: true, executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe' })
   try {
-    const runs = await Promise.allSettled(PLACES.filter((p) => !only || p.id === only).map(async (p) => { for (const w of [390, 1440]) await visit(browser, p, w) }))
+    const runs = await Promise.allSettled([firstPaint(browser), ...(PLACES.filter((p) => !only || p.id === only).map(async (p) => { for (const w of [390, 1440]) await visit(browser, p, w) }))])
     for (const r of runs) if (r.status === 'rejected') { console.error(r.reason); process.exitCode = 1 }
   } finally { await browser.close() }
 })()

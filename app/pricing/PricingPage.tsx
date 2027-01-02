@@ -67,7 +67,7 @@ export default function PricingPage() {
         </div>
 
         {/* ── What both plans include: same blocks as /onboarding ── */}
-        <Channels india={india} />
+        <Channels india={ready && india} />
         <Features />
 
         <div className={`${s.wrap} ${s.wrapNext}`}>
@@ -118,7 +118,7 @@ export default function PricingPage() {
         </section>
 
         {/* ── FAQ ── */}
-        <section id="faq" className={s.section} aria-labelledby="faq-h">
+        <section id="faq" className={s.section} aria-labelledby="faq-h" style={ready ? undefined : { visibility: 'hidden' }}>
           <h2 id="faq-h" className={s.h2}>Pricing questions</h2>
           <div className={s.faq}>
             {pricingFaq(market).map((f) => (
@@ -130,7 +130,7 @@ export default function PricingPage() {
           </div>
         </section>
 
-        <p className={s.gstNote}>{india ? `All prices in INR, exclusive of ${GST_PERCENT}% GST.` : 'All prices in US dollars.'}</p>
+        <p className={s.gstNote} style={ready ? undefined : { visibility: 'hidden' }}>{india ? `All prices in INR, exclusive of ${GST_PERCENT}% GST.` : 'All prices in US dollars.'}</p>
         </div>
       </main>
 
