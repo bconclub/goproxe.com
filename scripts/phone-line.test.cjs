@@ -20,7 +20,7 @@ const route = load('app/api/checkout/route.ts', {
   'next/server': { NextResponse: { json: (b, i) => new Response(JSON.stringify(b), i) } },
   '../../lib/dodo': { INCLUDED_SEATS: 2, getDodoClient: () => null },
   '../../lib/leadsSupabase': { markCheckoutStarted: async () => {} },
-  '../../lib/razorpay': rzp, '../../lib/billing/pricing': pricing,
+  '../../lib/razorpay': rzp, '../../lib/billing/pricing': pricing, '../../lib/billing/countries': load('app/lib/billing/countries.ts'),
   '../../lib/billing/bank': load('app/lib/billing/bank.ts', { '../razorpay': rzp }),
 })
 const post = async (b) => {

@@ -7,8 +7,8 @@
  * currency to charge) so a visitor is never quoted one and billed the other.
  *
  * Timezone is the strongest signal — it's the device's actual location and
- * survives the VPNs people actually use. Language tags are the backup for
- * travellers and dual-locale setups. If nothing is readable we fall back to
+ * survives the VPNs people actually use. Language tags are only the backup for
+ * a device that reports no place. If nothing is readable we fall back to
  * INR, the home market.
  */
 
@@ -39,12 +39,12 @@ export function detectMarket(): Market {
     // Both spellings are in the wild — Calcutta is the legacy tzdata alias.
     if (/^Asia\/(Kolkata|Calcutta)$/i.test(tz)) return 'inr'
 
-    const locales = [navigator.language, ...(navigator.languages || [])]
-    if (locales.some((l) => /-IN\b/i.test(l || ''))) return 'inr'
+    // The device's place decides. An Indian phone language in Dubai is still Dubai.
+    if (tz && !/^(Etc\/|UTC$|GMT)/i.test(tz)) return 'usd'
 
-    // A readable, non-India signal → international pricing.
-    if (tz || locales.length) return 'usd'
-    return 'inr'
+    const locales = [navigator.language, ...(navigator.languages || [])].filter(Boolean)
+    if (locales.some((l) => /-IN\b/i.test(l))) return 'inr'
+    return tz || locales.length ? 'usd' : 'inr'
   } catch {
     return 'inr'
   }

@@ -11,6 +11,16 @@ export const SITE = 'https://goproxe.com'
 export const PLAN_FACTS = {
   currency: 'INR',
   gst: `Prices exclude ${GST_PERCENT}% GST`,
+  outside_india: {
+    currency: 'USD',
+    note: 'Same plans everywhere. Outside India the 1,000-lead plan is billed in US dollars and PROXe adds no tax.',
+    core_1000_price_per_month: {
+      monthly: TERMS.monthly.core_monthly_usd / 100,
+      three_months: TERMS.quarterly.core_monthly_usd / 100,
+      twelve_months: TERMS.yearly.core_monthly_usd / 100,
+    },
+    how_to_buy: `${SITE}/onboarding`,
+  },
   plans: [
     {
       id: 'core-1000',

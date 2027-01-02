@@ -1,7 +1,10 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { PRICING, TERMS, formatMoney, isPlausibleGstin, parseTerm, termQuote, type BillingTerm } from '../lib/billing/pricing'
+import { COUNTRIES, detectCountry, isCountry } from '../lib/billing/countries'
+import { taxFor } from '../lib/billing/tax'
+import { usd } from '../lib/billing/plan'
 import Aura from './Aura'
 import { Channels, Features, Sprites } from './sections'
 import WhatYouGet from './WhatYouGet'
@@ -24,10 +27,7 @@ const PLANS: { term: BillingTerm; name: string; save?: string; note: string; rec
   { term: 'yearly', name: '12 months', save: 'Save 20%', note: 'Billed yearly' },
 ]
 
-
-
-
-const USD_MONTHLY = `$${PRICING.core_price.USD / 100}`
+const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
 const rupees = (minor: number) => formatMoney(minor, 'INR')
 
 function dayEight(): string {
@@ -38,17 +38,36 @@ function dayEight(): string {
 type Field = 'name' | 'business' | 'email' | 'phone' | 'street' | 'city' | 'state' | 'pin'
 
 /**
- * `market="usd"` is /onboarding/international (Z, 29 Dec 2026): the same page in
- * dollars, one monthly plan, no GST fields, phone with its country code.
+ * One page for everyone (Z, 2 Jan 2027). The Country field is filled in from
+ * where the visitor is; it decides the currency, the tax line and the tax
+ * number field, and nothing else. `?country=AE` opens it as a given country.
  */
-export default function TrialForm({ market = 'inr' }: { market?: 'inr' | 'usd' }) {
-  const intl = market === 'usd'
+export default function TrialForm() {
+  const [country, setCountry] = useState('IN')
+  // Prices stay hidden until the country is known, so nobody sees rupees turn into dollars.
+  const [placed, setPlaced] = useState(false)
+  useIsoLayoutEffect(() => {
+    const asked = new URLSearchParams(window.location.search).get('country')?.toUpperCase()
+    setCountry(isCountry(asked) ? asked : detectCountry() ?? '')
+    setPlaced(true)
+  }, [])
+  const intl = country !== 'IN'
+  const market = intl ? 'usd' : 'inr'
+  const tax = taxFor(country)
+  const [taxId, setTaxId] = useState('')
+  const pickCountry = (code: string) => {
+    setCountry(code)
+    setTaxId('')
+    setGstin('')
+    setF((prev) => ({ ...prev, phone: '' }))
+  }
+  const hideUntilPlaced = placed ? undefined : ({ visibility: 'hidden' } as const)
   const [term, setTerm] = useState<BillingTerm>('monthly')
   // /pricing sends the term picked there (?term=quarterly). Monthly stays the default.
   useEffect(() => {
     const raw = new URLSearchParams(window.location.search).get('term')
-    if (raw && !intl) setTerm(parseTerm(raw))
-  }, [intl])
+    if (raw) setTerm(parseTerm(raw))
+  }, [])
   const [f, setF] = useState<Record<Field, string>>({
     name: '', business: '', email: '', phone: '', street: '', city: '', state: '', pin: '',
   })
@@ -57,13 +76,17 @@ export default function TrialForm({ market = 'inr' }: { market?: 'inr' | 'usd' }
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const q = useMemo(() => termQuote({ seats: PRICING.included_seats, term, tax_mode: 'gst' }), [term])
+  const q = useMemo(() => termQuote({
+    seats: PRICING.included_seats, term, currency: intl ? 'USD' : 'INR', tax_mode: intl ? 'international' : 'gst',
+  }), [term, intl])
+  const total = intl ? usd(q.grand_total / 100) : rupees(q.grand_total)
   const set = (k: Field) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
     setF((prev) => ({ ...prev, [k]: e.target.value }))
 
   const gstinTyped = gstin.trim().length > 0
   const gstinOk = !gstinTyped || isPlausibleGstin(gstin)
-  const problems: Partial<Record<Field | 'gstin', string>> = {}
+  const problems: Partial<Record<Field | 'gstin' | 'country', string>> = {}
+  if (!country) problems.country = 'Pick your country'
   if (f.name.trim().length < 2) problems.name = 'Enter your full name'
   if (f.business.trim().length < 2) problems.business = 'Enter your business name'
   if (!/^\S+@\S+\.\S+$/.test(f.email.trim())) problems.email = 'Enter a valid email'
@@ -79,7 +102,7 @@ export default function TrialForm({ market = 'inr' }: { market?: 'inr' | 'usd' }
   }
   if (!gstinOk) problems.gstin = 'This GSTIN does not look right'
   const valid = Object.keys(problems).length === 0
-  const show = (k: Field | 'gstin') => (touched && problems[k] ? <span className="err">{problems[k]}</span> : null)
+  const show = (k: Field | 'gstin' | 'country') => (touched && problems[k] ? <span className="err">{problems[k]}</span> : null)
 
   async function start() {
     setTouched(true)
@@ -95,7 +118,9 @@ export default function TrialForm({ market = 'inr' }: { market?: 'inr' | 'usd' }
           seats: PRICING.included_seats,
           term,
           trial: true,
-          source: intl ? 'trial_page_international' : 'trial_page',
+          source: 'trial_page',
+          country,
+          taxId: intl && tax.idLabel ? taxId.trim() || undefined : undefined,
           name: f.name.trim(),
           brandName: f.business.trim(),
           email: f.email.trim(),
@@ -145,20 +170,8 @@ export default function TrialForm({ market = 'inr' }: { market?: 'inr' | 'usd' }
                 Start your {TRIAL_DAYS}-day <span>free trial</span>
               </h1>
               <p>Get 1,000 managed leads, AI voice and dialer minutes, and every channel in one inbox. Free until {dayEight()}, cancel anytime before.</p>
-                <div className="plans" role="radiogroup" aria-label="Choose your plan">
-                  {intl ? (
-                    <button type="button" role="radio" aria-checked className="plan on">
-                      <span className="radio" aria-hidden />
-                      <span className="plan-main">
-                        <span className="plan-name">PROXe International</span>
-                        <small>Billed monthly</small>
-                      </span>
-                      <span className="plan-price">
-                        <strong>{USD_MONTHLY}</strong>
-                        <small>/month</small>
-                      </span>
-                    </button>
-                  ) : PLANS.map((p) => (
+                <div className="plans" role="radiogroup" aria-label="Choose your plan" style={hideUntilPlaced}>
+                  {PLANS.map((p) => (
                     <button key={p.term} type="button" role="radio" aria-checked={p.term === term} className={`plan${p.term === term ? ' on' : ''}${p.recommended ? ' rec' : ''}`} onClick={() => setTerm(p.term)}>
                       {p.recommended ? <span className="rec-tag">Recommended</span> : null}
                       <span className="radio" aria-hidden />
@@ -170,8 +183,8 @@ export default function TrialForm({ market = 'inr' }: { market?: 'inr' | 'usd' }
                         <small>{p.note}</small>
                       </span>
                       <span className="plan-price">
-                        <strong>{rupees(TERMS[p.term].core_monthly_inr)}</strong>
-                        <small>/month + GST</small>
+                        <strong>{intl ? usd(TERMS[p.term].core_monthly_usd / 100) : rupees(TERMS[p.term].core_monthly_inr)}</strong>
+                        <small>{intl ? '/month' : '/month + GST'}</small>
                       </span>
                     </button>
                   ))}
@@ -200,6 +213,14 @@ export default function TrialForm({ market = 'inr' }: { market?: 'inr' | 'usd' }
                   <input id="business-name" value={f.business} onChange={set('business')} autoComplete="organization" placeholder="Enter your business name" maxLength={160} />
                   {show('business')}
                 </div>
+                <div className="field">
+                  <label htmlFor="country">Country *</label>
+                  <select id="country" value={country} onChange={(e) => pickCountry(e.target.value)} autoComplete="off" style={hideUntilPlaced}>
+                    <option value="" disabled>Select your country</option>
+                    {COUNTRIES.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+                  </select>
+                  {show('country')}
+                </div>
                 <div className="field-row">
                   <div className="field">
                     <label htmlFor="work-email">Work email *</label>
@@ -210,12 +231,17 @@ export default function TrialForm({ market = 'inr' }: { market?: 'inr' | 'usd' }
                     <label htmlFor="phone">Phone *</label>
                     <div className="phone-field">
                       {intl ? null : <span className="phone-prefix" aria-hidden="true">+91</span>}
-                      <input id="phone" type="tel" inputMode={intl ? 'tel' : 'numeric'} value={f.phone} onChange={set('phone')} autoComplete={intl ? 'tel' : 'tel-national'} placeholder={intl ? '+971 50 123 4567' : '10-digit number'} maxLength={intl ? 22 : 10} />
+                      <input id="phone" type="tel" inputMode={intl ? 'tel' : 'numeric'} value={f.phone} onChange={set('phone')} autoComplete={intl ? 'tel' : 'tel-national'} placeholder={!intl ? '10-digit number' : country === 'AE' ? '+971 50 123 4567' : 'With country code'} maxLength={intl ? 22 : 10} />
                     </div>
                     {show('phone')}
                   </div>
                 </div>
-                {intl ? null : <div className="field">
+                {intl ? (tax.idLabel && country ? <div className="field">
+                  <label htmlFor="tax-id">
+                    {tax.idLabel} <span className="optional">(optional, for your invoice)</span>
+                  </label>
+                  <input id="tax-id" value={taxId} onChange={(e) => setTaxId(e.target.value)} placeholder={`Enter your ${tax.idLabel}`} maxLength={40} spellCheck={false} />
+                </div> : null) : <div className="field">
                   <label htmlFor="gstin">
                     GSTIN <span className="optional">(optional, for a GST invoice)</span>
                   </label>
@@ -255,13 +281,14 @@ export default function TrialForm({ market = 'inr' }: { market?: 'inr' | 'usd' }
                 ) : null}
               </div>
 
-              <div className="payment-summary">
+              <div className="payment-summary" style={hideUntilPlaced}>
                 <h3>
                   Pay today <span>{intl ? '$0' : '₹0'}</span>
                 </h3>
                 <p>
-                  From {dayEight()}: {intl ? <strong>{USD_MONTHLY}/month</strong> : <><strong>{rupees(q.grand_total)}{term === 'monthly' ? '/month' : ` every ${TERMS[term].months} months`}</strong> incl. GST</>}
+                  From {dayEight()}: <strong>{total}{term === 'monthly' ? '/month' : ` every ${TERMS[term].months} months`}</strong>{intl ? null : ' incl. GST'}
                 </p>
+                {intl && country ? <p className="tax-note">{tax.note}</p> : null}
                 {error ? <p className="form-error">{error}</p> : null}
                 <button type="submit" className="button" disabled={busy}>
                   {busy ? 'Opening Razorpay…' : `Start ${TRIAL_DAYS}-day free trial`}
@@ -285,7 +312,7 @@ export default function TrialForm({ market = 'inr' }: { market?: 'inr' | 'usd' }
 
         <WhatYouGet term={term} intl={intl} />
 
-        <Channels />
+        <Channels india={!intl} />
 
         <Features />
 

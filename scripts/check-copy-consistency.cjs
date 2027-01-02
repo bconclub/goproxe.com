@@ -8,9 +8,9 @@
  * survives every redesign and does its damage at the exact moment someone is
  * deciding whether to trust us.
  *
- * PricingSection.tsx is the single source of truth. Everything here is derived
- * from it rather than restated, so this file cannot itself go stale: change the
- * price or the plan names there and these checks follow.
+ * app/lib/billing (pricing.ts, plan.ts) is the single source of truth. Everything
+ * here is derived from it rather than restated, so this file cannot itself go
+ * stale: change the price there and these checks follow.
  *
  * Run: node scripts/check-copy-consistency.cjs
  * Exit 1 on any contradiction.
@@ -19,28 +19,29 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
-const PRICING = path.join(ROOT, 'app/components/PricingSection.tsx');
+const PRICING = path.join(ROOT, 'app/lib/billing/pricing.ts');
+const PLAN = path.join(ROOT, 'app/lib/billing/plan.ts');
 
 const read = (p) => fs.readFileSync(p, 'utf8');
 
-// ---- derive the truth from PricingSection ---------------------------------
+// ---- derive the truth from the billing files ---------------------------------
 const pricingSrc = read(PRICING);
+const planSrc = read(PLAN);
 
-const grab = (re, label) => {
-  const m = pricingSrc.match(re);
+const grab = (src, re, label) => {
+  const m = src.match(re);
   if (!m) {
-    console.error(`could not read ${label} out of PricingSection.tsx - update this script`);
+    console.error(`could not read ${label} - update this script`);
     process.exit(2);
   }
   return m[1];
 };
+const minor = (re, label) => (Number(grab(pricingSrc, re, label).replace(/_/g, '')) / 100).toLocaleString('en-IN');
 
 const TRUTH = {
-  inrCore: grab(/inr:\s*\{[^}]*core:\s*'([^']+)'/, 'INR core price'),
-  usdCore: grab(/usd:\s*\{[^}]*core:\s*'([^']+)'/, 'USD core price'),
-  leadCap: grab(/Up to ([\d,]+) leads managed per month/, 'lead cap'),
-  foundingLimit: grab(/const FOUNDING_LIMIT = (\d+)/, 'founding limit'),
-  primaryPlan: grab(/pr-card-tier--popular">([^<]+)</, 'primary plan name'),
+  inrCore: minor(/core_price: \{ INR: ([\d_]+)/, 'INR core price'),
+  usdCore: minor(/core_price: \{[^}]*USD: ([\d_]+)/, 'USD core price'),
+  leadCap: Number(grab(planSrc, /CORE_ALLOWANCE = \{[^}]*leads: ([\d_]+)/, 'lead cap').replace(/_/g, '')).toLocaleString('en-IN'),
 };
 
 // ---- the files whose prose a prospect actually reads ----------------------
@@ -92,12 +93,11 @@ for (const f of COPY_FILES) {
 const ALLOWED_PRICES = new Set([
   TRUTH.inrCore,
   TRUTH.usdCore,
-  grab(/inr:\s*\{[^}]*was:\s*'([^']+)'/, 'INR anchor'),
-  grab(/usd:\s*\{[^}]*was:\s*'([^']+)'/, 'USD anchor'),
-  grab(/inr:\s*\{[^}]*seat:\s*'₹([^']+)'/, 'INR seat'),
-  grab(/usd:\s*\{[^}]*seat:\s*'\$([^']+)'/, 'USD seat'),
+  minor(/seat_price: \{ INR: ([\d_]+)/, 'INR seat'),
+  grab(planSrc, /EXTRA_SEAT_USD = (\d+)/, 'USD seat'),
+  ...[...pricingSrc.matchAll(/core_monthly_(?:inr|usd): ([\d_]+)/g)].map((m) => (Number(m[1].replace(/_/g, '')) / 100).toLocaleString('en-IN')),
   // Top-up pack prices, from app/lib/billing/plan.ts (sold on /pricing).
-  ...[...read(path.join(ROOT, 'app/lib/billing/plan.ts')).matchAll(/price:\s*([\d_]+)/g)]
+  ...[...planSrc.matchAll(/price:\s*([\d_]+)/g)]
     .map((m) => Number(m[1].replace(/_/g, '')).toLocaleString('en-IN')),
 ]);
 for (const f of COPY_FILES) {
@@ -110,23 +110,10 @@ for (const f of COPY_FILES) {
   });
 }
 
-// 4. The founding-member count must agree wherever it is stated.
-for (const f of COPY_FILES) {
-  scan(f, (line, at) => {
-    for (const m of line.matchAll(/first (\d+) businesses/gi)) {
-      if (m[1] !== TRUTH.foundingLimit) {
-        failures.push(`${at}  says "first ${m[1]} businesses", FOUNDING_LIMIT is ${TRUTH.foundingLimit}`);
-      }
-    }
-  });
-}
-
 // ---- report ---------------------------------------------------------------
-console.log('pricing truth from PricingSection.tsx:');
-console.log(`  plan        ${TRUTH.primaryPlan}`);
+console.log('pricing truth from app/lib/billing:');
 console.log(`  price       ₹${TRUTH.inrCore} / $${TRUTH.usdCore} per month`);
 console.log(`  allowance   ${TRUTH.leadCap} leads per month`);
-console.log(`  founding    first ${TRUTH.foundingLimit} businesses`);
 console.log('');
 
 if (failures.length) {

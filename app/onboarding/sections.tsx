@@ -30,12 +30,13 @@ export function Sprites() {
   )
 }
 
-export function Channels() {
+/** IndiaMART and Justdial only mean something to a business in India. */
+export function Channels({ india = true }: { india?: boolean }) {
   return (
         <section className="section channels" id="channels" aria-labelledby="channels-heading">
           <div className="container">
             <h2 className="section-title" id="channels-heading">Every channel, one inbox</h2>
-            <div className="logo-wall">
+            <div className="logo-wall" data-n={india ? 10 : 8}>
               <figure className="channel">
                 <svg viewBox="0 0 48 48" aria-hidden="true">
                   <use href="#whatsapp-bubble" />
@@ -73,6 +74,7 @@ export function Channels() {
                 </svg>
                 <figcaption>Google Ads</figcaption>
               </figure>
+              {india ? <>
               <figure className="channel" aria-label="IndiaMART">
                 <svg className="wide-logo" viewBox="0 0 180 52" role="img" aria-label="IndiaMART">
                   <circle cx="18" cy="27" r="15" fill="#e52536" />
@@ -90,6 +92,7 @@ export function Channels() {
                   </text>
                 </svg>
               </figure>
+              </> : null}
               <figure className="channel">
                 <svg className="line-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chat" /></svg>
                 <figcaption>Website chat</figcaption>

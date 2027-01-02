@@ -82,6 +82,8 @@ const nextConfig = {
       // Old /trial links keep working. The in-app setup flow is linked directly as
       // proxe.goproxe.com/onboarding wherever the site needs it.
       { source: '/trial', destination: '/onboarding', permanent: false },
+      // One sign-up page for every country (Z, 2 Jan 2027). Links already shared keep working.
+      { source: '/onboarding/international', destination: '/onboarding', permanent: false },
       { source: '/dashboard', destination: '/dashboard-tour', permanent: false },
       {
         source: '/industries/ecommerce',

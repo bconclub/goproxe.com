@@ -3,8 +3,8 @@
 import { useState } from 'react'
 import { useDeployModal } from '../contexts/DeployModalContext'
 import { track } from '../lib/analytics'
-import { PRICING, TERMS, type BillingTerm } from '../lib/billing/pricing'
-import { CORE_ALLOWANCE, CORE_DIALER_MINUTES, HIGHER_PLAN, inr, num } from '../lib/billing/plan'
+import { TERMS, type BillingTerm } from '../lib/billing/pricing'
+import { CORE_ALLOWANCE, CORE_DIALER_MINUTES, HIGHER_PLAN, inr, num, usd } from '../lib/billing/plan'
 
 /**
  * "What you get" with a switch between the packages (Z, 27 Dec 2026: 1,000
@@ -35,7 +35,7 @@ export default function WhatYouGet({ term, intl = false }: { term: BillingTerm; 
         [num(CORE_DIALER_MINUTES), 'Dialer minutes'],
         [String(CORE_ALLOWANCE.seats), <>Team seats +<br />1 super admin</>],
       ],
-      line: intl ? `$${PRICING.core_price.USD / 100} a month` : `${inr(TERMS[term].core_monthly_inr / 100)} a month + GST${billed}`,
+      line: intl ? `${usd(TERMS[term].core_monthly_usd / 100)} a month${billed}` : `${inr(TERMS[term].core_monthly_inr / 100)} a month + GST${billed}`,
     },
     higher: {
       stats: [
@@ -43,7 +43,8 @@ export default function WhatYouGet({ term, intl = false }: { term: BillingTerm; 
         [num(HIGHER_PLAN.minutes), 'AI voice minutes'],
         [num(HIGHER_PLAN.dialer), 'Dialer minutes'],
       ],
-      line: `${inr(HIGHER_PLAN.monthly_by_term[term])} a month + GST${billed}`,
+      // No dollar price decided for this plan yet.
+      line: intl ? 'Talk to us for the price' : `${inr(HIGHER_PLAN.monthly_by_term[term])} a month + GST${billed}`,
     },
     enterprise: {
       stats: [
@@ -60,12 +61,11 @@ export default function WhatYouGet({ term, intl = false }: { term: BillingTerm; 
     <section className="section metrics" aria-labelledby="metrics-heading">
       <div className="container">
         <h2 className="section-title" id="metrics-heading">What you get</h2>
-        {/* Only the 1,000 plan has a dollar price. */}
-        {intl ? null : <div className="pack-tabs" role="group" aria-label="Package">
+        <div className="pack-tabs" role="group" aria-label="Package">
           {TABS.map((t) => (
             <button key={t.id} type="button" aria-pressed={t.id === pack} onClick={() => setPack(t.id)}>{t.name}</button>
           ))}
-        </div>}
+        </div>
         <div aria-live="polite">
           <dl className="metric-grid" data-n={v.stats.length} key={pack}>
             {v.stats.map(([n, label]) => (
@@ -81,7 +81,7 @@ export default function WhatYouGet({ term, intl = false }: { term: BillingTerm; 
             type="button"
             className="button pack-cta"
             onClick={() => {
-              track('plan_select', { plan: pack === 'higher' ? 'core_3000' : 'scale', term, market: 'inr', location: 'onboarding_what_you_get' })
+              track('plan_select', { plan: pack === 'higher' ? 'core_3000' : 'scale', term, market: intl ? 'usd' : 'inr', location: 'onboarding_what_you_get' })
               openModal(pack === 'higher' ? 'onboarding_3000' : 'onboarding_scale')
             }}
           >

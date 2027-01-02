@@ -22,6 +22,8 @@ const N = { NextResponse: Response }
 const rzp = (env = {}, fetch = async () => { throw Error('no network in tests') }) =>
   load('app/lib/razorpay.ts', { 'node:crypto': crypto }, { process: { env }, fetch })
 const pricing = load('app/lib/billing/pricing.ts')
+const countries = load('app/lib/billing/countries.ts')
+const tax = load('app/lib/billing/tax.ts', { './countries': countries })
 const sign = (raw, secret = KEYS.RAZORPAY_WEBHOOK_SECRET) => crypto.createHmac('sha256', secret).update(raw).digest('hex')
 
 let count = 0
@@ -160,7 +162,7 @@ const pay = (status, extra = {}) => ({ id: 'pay_' + status, amount: 1179882, cur
     const route = load('app/api/checkout/route.ts', {
       'next/server': N,
       '../../lib/razorpay': razorpay,
-      '../../lib/billing/pricing': pricing,
+      '../../lib/billing/pricing': pricing, '../../lib/billing/countries': countries,
       '../../lib/billing/bank': load('app/lib/billing/bank.ts', { '../razorpay': razorpay }),
       '../../lib/leadsSupabase': { markCheckoutStarted: async (i) => { calls.push({ started: i }) } },
       '../../lib/dodo': {
@@ -206,7 +208,7 @@ const pay = (status, extra = {}) => ({ id: 'pay_' + status, amount: 1179882, cur
     const dodoCalls = []
     const razorpay = rzp(KEYS, async () => Response.json({ error: { code: 'SERVER_ERROR', description: 'down' } }, { status: 500 }))
     const route = load('app/api/checkout/route.ts', {
-      'next/server': N, '../../lib/razorpay': razorpay, '../../lib/billing/pricing': pricing,  '../../lib/billing/bank': load('app/lib/billing/bank.ts', { '../razorpay': razorpay }),
+      'next/server': N, '../../lib/razorpay': razorpay, '../../lib/billing/pricing': pricing, '../../lib/billing/countries': countries,  '../../lib/billing/bank': load('app/lib/billing/bank.ts', { '../razorpay': razorpay }),
       '../../lib/leadsSupabase': { markCheckoutStarted: async () => {} },
       '../../lib/dodo': { INCLUDED_SEATS: 2, getDodoClient: () => { dodoCalls.push(1); return null }, getCoreProductId: () => null, getSeatProductId: () => null, getBillingCurrency: () => undefined, getSiteUrl: () => '' },
     })
@@ -226,10 +228,40 @@ const pay = (status, extra = {}) => ({ id: 'pay_' + status, amount: 1179882, cur
     assert.equal(b.notes.market, 'usd'); assert.equal(b.notes.seats, '2'); assert.equal(b.notes.phone, '+971501234567')
     assert.equal(b.notes.gstin, undefined); assert.equal(b.notes.gst_minor, undefined)
   })
-  await check('checkout: a USD trial without Razorpay keys, or on another term, is refused and never reaches Dodo', async () => {
+  await check('checkout: a USD trial is PROXe Core on all three terms, same as India', async () => {
+    for (const [term, amount, period, interval, cycles, name] of [
+      ['monthly', 14900, 'monthly', 1, 120, 'PROXe Core'],
+      ['quarterly', 40200, 'monthly', 3, 40, 'PROXe Core (3 months)'],
+      ['yearly', 142800, 'yearly', 1, 10, 'PROXe Core (yearly)'],
+    ]) {
+      const calls = []; const { post, dodoCalls } = checkout(KEYS, calls)
+      assert.equal((await (await post({ market: 'usd', trial: true, term, country: 'AE', taxId: '100000000000003', email: 'buyer@example.com', phone: '+971501234567', brandName: 'Unit LLC', name: 'Unit' })).json()).ok, true)
+      const [p, b] = calls.filter((c) => c.url).map((c) => (typeof c.body === 'string' ? JSON.parse(c.body) : c.body))
+      assert.deepEqual([p.item.amount, p.item.currency, p.period, p.interval, b.total_count, p.item.name], [amount, 'USD', period, interval, cycles, name])
+      assert.equal(b.notes.term, term); assert.equal(b.notes.country, 'AE'); assert.equal(b.notes.tax_id, '100000000000003')
+      assert.ok(Object.keys(b.notes).length <= 15); assert.equal(b.notes.phone, '+971501234567'); assert.equal(dodoCalls.length, 0)
+    }
+  })
+  await check('checkout: country and currency must agree; India never pays dollars, nobody else pays rupees', async () => {
+    for (const body of [{ market: 'usd', country: 'IN' }, { market: 'inr', country: 'AE' }, { market: 'usd', country: 'XX' }, { market: 'usd', country: '' }]) {
+      const calls = []; const { post, dodoCalls } = checkout(KEYS, calls)
+      assert.equal((await post({ trial: true, ...body })).status, 400); assert.equal(calls.length + dodoCalls.length, 0)
+    }
+    const calls = []; const { post } = checkout(KEYS, calls)
+    assert.equal((await (await post({ market: 'inr', trial: true, country: 'IN' })).json()).ok, true)
+  })
+  await check('checkout: a USD trial without Razorpay keys is refused and never reaches Dodo', async () => {
     const off = checkout({}, []); const r = await (await off.post({ market: 'usd', trial: true })).json()
     assert.equal(r.ok, false); assert.equal(off.dodoCalls.length, 0)
-    const on = checkout(KEYS, []); assert.equal((await on.post({ market: 'usd', trial: true, term: 'yearly' })).status, 400); assert.equal(on.dodoCalls.length, 0)
+  })
+  await check('country: found from the device time zone, either spelling', () => {
+    for (const [tz, c] of [['Asia/Dubai', 'AE'], ['Asia/Kolkata', 'IN'], ['Asia/Calcutta', 'IN'], ['Asia/Riyadh', 'SA'], ['Europe/London', 'GB'], ['America/New_York', 'US'], ['Asia/Ho_Chi_Minh', 'VN'], ['Europe/Kyiv', 'UA'], ['UTC', null]]) assert.equal(countries.countryOfZone(tz), c, tz)
+  })
+  await check('tax: no foreign tax is ever added; the note names the rate only where we know it', () => {
+    assert.match(tax.taxFor('AE').note, /No VAT added.*5%/); assert.equal(tax.taxFor('AE').idLabel, 'TRN')
+    assert.match(tax.taxFor('SA').note, /15%/); assert.equal(tax.taxFor('QA').idLabel, null)
+    assert.equal(tax.taxFor('US').note, 'No tax added to your bill.'); assert.equal(tax.taxFor('IN').idLabel, 'GSTIN')
+    for (const [c] of countries.COUNTRIES) assert.ok(c === 'IN' || tax.taxFor(c).note, c)
   })
   await check('checkout: plain USD (no trial) still goes to Dodo', async () => {
     const calls = []; const { post, dodoCalls } = checkout(KEYS, calls)

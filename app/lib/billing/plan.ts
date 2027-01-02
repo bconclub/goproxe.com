@@ -57,5 +57,9 @@ export const TOP_UP_VALID_MONTHS = 6
 
 export const GST_PERCENT = 18
 
+/** An extra seat outside India, dollars a month (Z, 30 Nov 2026). */
+export const EXTRA_SEAT_USD = 11
+
+export const usd = (dollars: number) => `$${dollars.toLocaleString('en-US')}`
 export const inr = (rupees: number) => `₹${rupees.toLocaleString('en-IN')}`
 export const num = (n: number) => n.toLocaleString('en-IN')

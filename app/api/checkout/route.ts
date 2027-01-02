@@ -11,6 +11,7 @@ import {
 import { markCheckoutStarted } from '../../lib/leadsSupabase'
 import { razorpayConfigured, createPlan, createSubscription, cleanNotes } from '../../lib/razorpay'
 import { quote, formatMoney, parseLineMonthly, parseTerm, termQuote, TERMS } from '../../lib/billing/pricing'
+import { isCountry } from '../../lib/billing/countries'
 import { needsBankTier, createBankMandate } from '../../lib/billing/bank'
 
 /**
@@ -20,7 +21,7 @@ import { needsBankTier, createBankMandate } from '../../lib/billing/bank'
  * (RAZORPAY_KEY_ID + RAZORPAY_KEY_SECRET both set) → Razorpay subscription,
  * `checkoutUrl` is its hosted authorisation link. Everything else (USD, or INR
  * with no Razorpay keys) → the Dodo path below, untouched. One exception (Z,
- * 29 Dec 2026): a USD free trial (/onboarding/international) is Razorpay too. A Razorpay failure
+ * 29 Dec 2026): a USD free trial (/onboarding, buyer outside India) is Razorpay too. A Razorpay failure
  * does NOT fall back to Dodo: the two tax the sale differently, and the buyer
  * was already shown Razorpay's total.
  *
@@ -83,6 +84,10 @@ interface CheckoutPayload {
   source?: string
   /** monthly (default) | quarterly | yearly. Non-monthly is Razorpay only. */
   term?: string
+  /** Buyer's country (ISO code) from /onboarding. It decides currency and tax. */
+  country?: string
+  /** Their tax number outside India (TRN, VAT number), kept in notes for the invoice. */
+  taxId?: string
   /**
    * Free trial, Razorpay only (used by /onboarding). The buyer authorises now with
    * Razorpay's small refundable check; the first charge lands TRIAL_DAYS later.
@@ -139,6 +144,10 @@ export async function POST(request: Request) {
   }
 
   const market: Market = body.market === 'usd' ? 'usd' : 'inr'
+  // India pays rupees with GST, everyone else dollars without it. Never the mix.
+  if (body.country !== undefined && (!isCountry(body.country) || (body.country === 'IN') !== (market === 'inr'))) {
+    return NextResponse.json({ ok: false, reason: 'bad_country' }, { status: 400 })
+  }
   if (market === 'inr' && razorpayConfigured()) {
     return razorpayCheckout(body)
   }
@@ -346,26 +355,27 @@ export async function POST(request: Request) {
 }
 
 /**
- * USD free trial on Razorpay (/onboarding/international). The included seats
- * only, monthly only, no GST. Card only: Razorpay takes foreign currency on
+ * USD free trial on Razorpay (/onboarding outside India): same plan and terms as
+ * India, the included seats only, no GST. Card only: Razorpay takes foreign currency on
  * nothing else. The first charge lands TRIAL_DAYS after the buyer submits.
  */
 async function razorpayUsdTrial(body: CheckoutPayload) {
-  if (parseTerm(body.term) !== 'monthly') {
-    return NextResponse.json({ ok: false, reason: 'term_not_offered' }, { status: 400 })
-  }
+  const term = parseTerm(body.term)
   if (body.startAt || body.lineMonthlyMinor) {
     return NextResponse.json({ ok: false, reason: 'not_offered' }, { status: 400 })
   }
-  const q = quote({ seats: INCLUDED_SEATS, currency: 'USD', tax_mode: 'international' })
+  const q = termQuote({ seats: INCLUDED_SEATS, term, currency: 'USD', tax_mode: 'international' })
   const email = body.email?.trim() || null
   const phone = normalizeE164(body.phone, 'usd')
   const firstChargeAt = Math.floor(Date.now() / 1000) + TRIAL_DAYS * 86400
   const notes = cleanNotes({
     trial_until: new Date(firstChargeAt * 1000).toISOString().slice(0, 10),
     market: 'usd',
+    term,
+    country: body.country ?? null,
+    tax_id: body.taxId?.trim().slice(0, 40) || null,
     seats: q.seats,
-    source: body.source?.trim() || 'trial_page_international',
+    source: body.source?.trim() || 'trial_page',
     tax_mode: 'international',
     subtotal_minor: q.subtotal,
     total_minor: q.grand_total,
@@ -376,13 +386,15 @@ async function razorpayUsdTrial(body: CheckoutPayload) {
   })
   try {
     const plan = await createPlan({
-      name: 'PROXe International',
-      description: `${formatMoney(q.grand_total, 'USD')}, billed monthly`,
+      name: term === 'monthly' ? 'PROXe Core' : `PROXe Core (${term === 'yearly' ? 'yearly' : '3 months'})`,
+      description: `${formatMoney(q.grand_total, 'USD')}, billed ${TERMS[term].label}`,
       amountMinor: q.grand_total,
       currency: 'USD',
+      period: term === 'yearly' ? 'yearly' : 'monthly',
+      interval: term === 'quarterly' ? 3 : 1,
       notes,
     })
-    const sub = await createSubscription({ planId: plan.id, notes, startAt: firstChargeAt, notifyEmail: email, notifyPhone: phone })
+    const sub = await createSubscription({ planId: plan.id, notes, startAt: firstChargeAt, ...(term === 'monthly' ? {} : { totalCount: term === 'yearly' ? 10 : 40 }), notifyEmail: email, notifyPhone: phone })
     if (!sub.short_url) {
       console.error('[api/checkout] razorpay USD subscription created without a short_url', sub.id)
       return NextResponse.json({ ok: false, reason: 'no_checkout_url' }, { status: 502 })

@@ -878,3 +878,5 @@
     .tp .metric.word dt { font-size: 28px; min-height: 42px; }
     .tp .metric-grid { min-height: 214px; }
 }
+.tp .payment-summary .tax-note { margin-top: 6px; font-size: 13px; }
+@media (min-width: 641px) { .tp .logo-wall[data-n='8'] { grid-template-columns: repeat(4, 1fr); } }

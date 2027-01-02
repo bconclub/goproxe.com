@@ -1,7 +1,7 @@
 // Copy for /pricing. A plain module (not 'use client') so the server page can
 // build the FAQ JSON-LD from the same list the page renders.
 import { PRICING } from '../lib/billing/pricing'
-import { CORE_ALLOWANCE, HIGHER_PLAN, TOP_UP_VALID_MONTHS, GST_PERCENT, inr, num } from '../lib/billing/plan'
+import { CORE_ALLOWANCE, EXTRA_SEAT_USD, HIGHER_PLAN, TOP_UP_VALID_MONTHS, GST_PERCENT, inr, num, usd } from '../lib/billing/plan'
 
 const SEAT_PRICE = PRICING.seat_price.INR / 100
 
@@ -22,7 +22,8 @@ export const HOW = [
   { t: 'WhatsApp fees are separate.', d: 'Meta bills them directly to your Meta Business account.' },
 ]
 
-export const PRICING_FAQ: { q: string; a: string }[] = [
+/** The same questions everywhere; prices and the tax answer follow the visitor. */
+export const pricingFaq = (market: 'inr' | 'usd'): { q: string; a: string }[] => [
   {
     q: 'What counts as a lead?',
     a: 'One lead is one unique person PROXe handles in the month, however many messages they send and however many channels they use. Someone who messages on WhatsApp, then Instagram, then calls, is one lead.',
@@ -43,16 +44,19 @@ export const PRICING_FAQ: { q: string; a: string }[] = [
     q: 'Are WhatsApp charges included?',
     a: 'No. WhatsApp conversation fees are set by Meta and billed by Meta directly to your Meta Business account. PROXe does not mark them up.',
   },
-  {
+  market === 'usd' ? {
+    q: 'Is tax added to my bill?',
+    a: 'We add no tax to bills outside India. If your business is registered for VAT or GST in your country, you usually record it in your own return. You can add your tax number when you sign up.',
+  } : {
     q: 'How does GST work?',
     a: `All prices are in INR and exclusive of ${GST_PERCENT}% GST. If you add a valid GSTIN at checkout, reverse charge applies and GST is not added to the invoice; you self-assess it and claim the input credit.`,
   },
   {
     q: 'Can I add team members?',
-    a: `The 1,000-lead plan includes ${CORE_ALLOWANCE.seats} seats. Add more anytime at ${inr(SEAT_PRICE)} per seat per month.`,
+    a: `The 1,000-lead plan includes ${CORE_ALLOWANCE.seats} seats. Add more anytime at ${market === 'usd' ? usd(EXTRA_SEAT_USD) : inr(SEAT_PRICE)} per seat per month.`,
   },
   {
     q: 'When should I move to the 3,000-lead plan?',
-    a: `If you get well over 1,000 leads most months, the 3,000-lead plan at ${inr(HIGHER_PLAN.price)} a month covers ${num(HIGHER_PLAN.leads)} leads with ${num(HIGHER_PLAN.minutes)} AI voice minutes and ${num(HIGHER_PLAN.dialer)} dialer minutes. Beyond that, or across several locations, Scale prices your volume up front.`,
+    a: `If you get well over 1,000 leads most months, the 3,000-lead plan${market === 'usd' ? '' : ` at ${inr(HIGHER_PLAN.price)} a month`} covers ${num(HIGHER_PLAN.leads)} leads with ${num(HIGHER_PLAN.minutes)} AI voice minutes and ${num(HIGHER_PLAN.dialer)} dialer minutes. Beyond that, or across several locations, Scale prices your volume up front.`,
   },
 ]

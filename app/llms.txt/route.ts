@@ -12,11 +12,11 @@ export function GET() {
     `${inr(p.price_per_month!.monthly)} a month, or ${inr(p.price_per_month!.three_months)} a month on 3 months, or ${inr(p.price_per_month!.twelve_months)} a month on 12 months`
   const body = `# PROXe
 
-> PROXe is AI lead management software for small and medium businesses in India. It answers every lead in seconds on WhatsApp, website chat, Instagram, Facebook Messenger, email and phone calls, qualifies them, books appointments and follows up until they respond. One memory per customer across every channel.
+> PROXe is AI lead management software for small and medium businesses, used in any country. It answers every lead in seconds on WhatsApp, website chat, Instagram, Facebook Messenger, email and phone calls, qualifies them, books appointments and follows up until they respond. One memory per customer across every channel.
 
 ## Plans
 
-All prices are in INR and exclude 18% GST.
+Prices in India are in INR and exclude 18% GST. Outside India the plans are the same and the ${num(core.leads_per_month!)}-lead plan is $${F.outside_india.core_1000_price_per_month.monthly} a month, $${F.outside_india.core_1000_price_per_month.three_months} a month on 3 months, or $${F.outside_india.core_1000_price_per_month.twelve_months} a month on 12 months, with no tax added.
 
 - ${num(core.leads_per_month!)} leads a month: ${price(core)}. Includes ${core.ai_voice_minutes_per_month} AI voice minutes, ${core.dialer_minutes_per_month} dialer minutes and ${core.team_seats} team seats.
 - ${num(higher.leads_per_month!)} leads a month: ${price(higher)}. Includes ${num(higher.ai_voice_minutes_per_month!)} AI voice minutes and ${num(higher.dialer_minutes_per_month!)} dialer minutes.

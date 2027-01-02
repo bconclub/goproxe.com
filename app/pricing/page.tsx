@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { proxeFontClass } from '../lib/fonts'
 import PricingPage from './PricingPage'
-import { PRICING_FAQ } from './content'
+import { pricingFaq } from './content'
 import '../styles/landing.css'
 
 const TITLE = 'Plan & pricing'
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 const faqJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'FAQPage',
-  mainEntity: PRICING_FAQ.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+  mainEntity: pricingFaq('inr').map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
 }
 
 export default function Pricing() {

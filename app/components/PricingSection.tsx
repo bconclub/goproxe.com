@@ -1,22 +1,16 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   FiGlobe,
   FiInstagram,
-  FiMessageCircle,
   FiMail,
   FiPhone,
-  FiCheck,
   FiArrowRight,
-  FiUsers,
-  FiAward,
 } from 'react-icons/fi';
 import { SiWhatsapp, SiMessenger } from 'react-icons/si';
-import { useDeployModal } from '../contexts/DeployModalContext';
-import { detectMarket, type Market } from '../lib/market';
+import { detectMarket } from '../lib/market';
 import { track } from '../lib/analytics';
-import CallMeNowButton from './shared/CallMeNowButton';
 import Plans from '../pricing/Plans';
 
 const CHANNELS_HEADER = [
@@ -28,62 +22,10 @@ const CHANNELS_HEADER = [
   { Icon: FiPhone,       label: 'Voice',        color: '#f472b6' },
 ];
 
-const CORE_CHANNELS = [
-  { Icon: FiGlobe,       label: 'Website chat',       color: '#a78bfa' },
-  { Icon: SiWhatsapp,    label: 'WhatsApp',           color: '#25d366' },
-  { Icon: FiInstagram,   label: 'Instagram DM',       color: '#c084fc' },
-  { Icon: SiMessenger,   label: 'Facebook Messenger', color: '#60a5fa' },
-  { Icon: FiMail,        label: 'Email',              color: '#fbbf24' },
-  { Icon: FiPhone,       label: 'Voice',              color: '#f472b6' },
-];
-
-const CORE_FEATURES = [
-  'Up to 1,000 leads managed per month',
-  '250 voice minutes per month',
-  'Unified memory across every channel',
-  'Live analytics dashboard',
-  'Automated follow-ups',
-];
-
-const SCALE_FEATURES = [
-  'Multi-location deployment',
-  'Unlimited seats',
-  'Volume-based pricing',
-  'Priority support & onboarding',
-  'Custom integrations & API access',
-  'SOC 2 aligned & GDPR compliance review',
-];
-
-/** Currency-specific price strings. INR is the home-market default. */
-const PRICES: Record<Market, {
-  symbol: string;
-  core: string;
-  /** Anchor price the founding rate is discounted from. */
-  was: string;
-  seat: string;
-}> = {
-  inr: { symbol: '₹', core: '9,999', was: '24,999', seat: '₹999' },
-  usd: { symbol: '$', core: '149',   was: '299',    seat: '$15' },
-};
-
-/** How many founding seats the offer is capped at. */
-const FOUNDING_LIMIT = 50;
-/**
- * Founding seats already taken. Hardcoded on purpose: it is four real
- * businesses, not a fake urgency ticker, and it should only ever move when a
- * real one is added. Names deliberately not shown.
- */
-const FOUNDING_TAKEN = 4;
-
-/** Layout effect on the client, plain effect on the server (no SSR warning). */
-const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
-
 export default function PricingSection() {
   const ref = useRef<HTMLElement>(null);
   const seenRef = useRef(false);
   const [vis, setVis] = useState(false);
-  const [currency, setCurrency] = useState<Market>('inr');
-  const { openModal, startDeploy, isStartingCheckout } = useDeployModal();
 
   useEffect(() => {
     const el = ref.current;
@@ -104,57 +46,24 @@ export default function PricingSection() {
     return () => io.disconnect();
   }, []);
 
-  // SSR renders INR, then we correct to the visitor's market. A *layout* effect
-  // runs after hydration but BEFORE the browser paints, so international
-  // visitors never see ₹9,999 flash to $149 — they only ever see $149.
-  useIsomorphicLayoutEffect(() => {
-    setCurrency(detectMarket());
-  }, []);
-
-  const p = PRICES[currency];
-
   return (
     <section ref={ref} id="pricing" className={`pr-section${vis ? ' pr-in' : ''}`}>
       <div className="proxe-container">
         {/* Header */}
         <div className="pr-header">
           <div className="pr-header-left">
-            <div className="pr-label">{currency === 'inr' ? 'PLANS & PRICING' : 'FOUNDING MEMBER PRICING'}</div>
+            <div className="pr-label">PLANS &amp; PRICING</div>
             <h2 className="pr-h2">
               {/* Was "Your entire marketing department." — an acquisition
                   claim, which is exactly what the new category line stopped
                   saying 200px higher. PROXe converts leads that already
                   exist; the headline now says that. */}
-              Every channel. One memory. <span className="pr-h2-grad">{currency === 'inr' ? 'Two plans.' : 'One price.'}</span>
+              Every channel. One memory. <span className="pr-h2-grad">Two plans.</span>
             </h2>
             <p className="pr-sub">
-              {currency === 'inr'
-                ? 'Pick by how many leads you get in a month. Pay less a month on 3 or 12 months.'
-                : `Every channel, one unified memory, your whole team on board. Locked for life for the first ${FOUNDING_LIMIT} businesses.`}{' '}
+              Pick by how many leads you get in a month. Pay less a month on 3 or 12 months.{' '}
               <a href="/pricing" className="pr-sub-link">Full pricing details <FiArrowRight size={12} /></a>
             </p>
-
-            {/* INR ⇄ USD toggle */}
-            <div className="pr-billing-toggle" role="tablist" aria-label="Currency">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={currency === 'inr'}
-                className={`pr-billing-opt${currency === 'inr' ? ' pr-billing-opt--active' : ''}`}
-                onClick={() => setCurrency('inr')}
-              >
-                India
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={currency === 'usd'}
-                className={`pr-billing-opt${currency === 'usd' ? ' pr-billing-opt--active' : ''}`}
-                onClick={() => setCurrency('usd')}
-              >
-                Rest of world
-              </button>
-            </div>
           </div>
 
           {/* Right: channel icons → curved lines → central orb */}
@@ -219,170 +128,10 @@ export default function PricingSection() {
           </div>
         </div>
 
-        {/* India sees the same two plans as /pricing (Z, 23 Dec 2026). The rest of
-            the world keeps the dollar cards: the plans block is rupees only. */}
-        {currency === 'inr' ? (
-          <div className="pr-plans">
-            <Plans location="home_pricing" />
-          </div>
-        ) : (
-        <div className="pr-grid pr-grid--3 pr-grid--duo">
-
-          {/* ─── PROXe CORE (the everyday plan) ─── */}
-          <article className="pr-card pr-card--popular">
-            <span className="pr-card-popular-badge">
-              FOUNDING MEMBER
-              <span className="pr-card-popular-count">{FOUNDING_TAKEN}/{FOUNDING_LIMIT}</span>
-            </span>
-            <span className="pr-card-popular-glow" aria-hidden />
-            <div className="pr-card-head">
-              <div className="pr-card-tier pr-card-tier--popular">PROXe Core</div>
-              {/* Anchor first, struck through — the founding rate reads as a
-                  discount off a real list price rather than the price itself. */}
-              <div className="pr-card-was">
-                <s aria-label={`Regular price ${p.symbol}${p.was} per month`}>
-                  {p.symbol}{p.was}
-                </s>
-                <span className="pr-card-was-note">Locked for life</span>
-              </div>
-              <div className="pr-card-price">
-                <span className="pr-card-num">{p.symbol}{p.core}</span>
-                <span className="pr-card-mo">/month</span>
-              </div>
-              {/* Seat terms belong against the number they modify — down in the
-                  boxed add-on row they read as a late surprise, and the box cost
-                  more height than the sentence was worth. */}
-              <div className="pr-card-seats">
-                <span className="pr-card-seats-ico"><FiUsers size={12} /></span>
-                <span><strong>2 seats included.</strong> Extra seats {p.seat}/mo each.</span>
-              </div>
-              <div className="pr-card-sub">
-                Everything you need to capture and convert, live on every channel.
-              </div>
-            </div>
-
-            <div className="pr-card-marquee pr-card-marquee--unlimited">
-              <span className="pr-card-marquee-ico"><FiMessageCircle size={16} /></span>
-              <div className="pr-card-marquee-txt">
-                <div className="pr-card-marquee-big">
-                  <strong className="pr-grad-text">All channels</strong>, one memory
-                </div>
-                <div className="pr-card-marquee-small">WhatsApp · Web · Instagram · Voice · Dashboard</div>
-              </div>
-            </div>
-
-            <div className="pr-card-features-label">All channels included:</div>
-            <ul className="pr-list pr-list--channels">
-              {CORE_CHANNELS.map((c) => (
-                <li key={c.label}>
-                  <span className="pr-list-ico" style={{ color: c.color }}><c.Icon size={14} /></span>
-                  <span>{c.label}</span>
-                </li>
-              ))}
-            </ul>
-
-            <div className="pr-card-features-label">Plus:</div>
-            <ul className="pr-list">
-              {CORE_FEATURES.map((f) => (
-                <li key={f}>
-                  <span className="pr-list-tick"><FiCheck size={11} /></span>
-                  <span>{f}</span>
-                </li>
-              ))}
-            </ul>
-
-            <button
-              type="button"
-              onClick={() => {
-                track('plan_select', { plan: 'core', market: currency });
-                void startDeploy('pricing_core');
-              }}
-              disabled={isStartingCheckout}
-              className="pr-cta pr-cta--primary"
-            >
-              {isStartingCheckout ? 'Opening checkout…' : <>Deploy PROXe <FiArrowRight size={14} /></>}
-            </button>
-
-            {/* Deploy leads to payment, so the "talk first" path needs its own
-                door — not everyone buys before speaking to someone. It now
-                DIALS rather than opening a calendar, because it says "Call me
-                now"; the calendar remains the fallback when the 24h limit
-                blocks the number or the dial fails. */}
-            <CallMeNowButton
-              source="pricing_core_call"
-              onBookInstead={() => openModal('pricing_core_call')}
-            />
-          </article>
-
-          {/* ─── SCALE — CUSTOM ─── */}
-          <article className="pr-card pr-card--enterprise">
-            <span className="pr-card-scale-badge">FOR LARGER TEAMS</span>
-            <div className="pr-card-head">
-              <div className="pr-card-tier">PROXe Scale</div>
-              <div className="pr-card-price pr-card-price--custom">
-                <span className="pr-card-num pr-card-num--custom">Custom</span>
-                <span className="pr-card-mo">volume pricing</span>
-              </div>
-              <div className="pr-card-sub">
-                For multi-location operators that need volume rates and dedicated support.
-              </div>
-            </div>
-
-            <div className="pr-card-marquee">
-              <span className="pr-card-marquee-ico"><FiAward size={16} /></span>
-              <div className="pr-card-marquee-txt">
-                <div className="pr-card-marquee-big">Tailored to your scale</div>
-                <div className="pr-card-marquee-small">Volume pricing + a dedicated team</div>
-              </div>
-            </div>
-
-            <div className="pr-card-features-label">
-              Everything in <span className="pr-grad-text">Core</span>, plus:
-            </div>
-            <ul className="pr-list">
-              {SCALE_FEATURES.map((f) => (
-                <li key={f}>
-                  <span className="pr-list-tick"><FiCheck size={11} /></span>
-                  <span>{f}</span>
-                </li>
-              ))}
-            </ul>
-
-            <div className="pr-card-addon">
-              <span className="pr-card-addon-ico"><FiPhone size={13} /></span>
-              <span><strong>Quoted on a short call.</strong> Custom contracts &amp; invoicing.</span>
-            </div>
-
-            {/* Fills the dead space this card carried above its CTA, and puts a
-                person in front of "Talk to team" — a face is what makes a sales
-                call feel like a conversation rather than a form.
-                The avatar is the PROXe mark until a real team photo exists:
-                swap the <span> for an <img src="/proxe/team/<file>" /> and it is
-                done. A stock portrait is deliberately NOT used here — this card
-                books a real call with a real person, and a stranger's face
-                presented as your team is a claim the page cannot back. */}
-            <div className="pr-talk-team">
-              <span className="pr-talk-team-av" aria-hidden="true">
-                <img src="/proxe/brand/proxe-icon-white.webp" alt="" />
-              </span>
-              <span className="pr-talk-team-txt">
-                <strong>Talk to team</strong>
-                <span>Real person, usually same day</span>
-              </span>
-            </div>
-
-            {/* Scale is quoted, not self-serve, so its primary stays the
-                conversation — but it uses the same two words as everywhere
-                else rather than inventing a third label ("Talk to sales"). */}
-            <CallMeNowButton
-              source="pricing_scale"
-              onBookInstead={() => openModal('pricing_scale')}
-              className="pr-cta-secondary--onghost"
-            />
-          </article>
-
+        {/* The same two plans as /pricing, for every country (Z, 2 Jan 2027). */}
+        <div className="pr-plans">
+          <Plans location="home_pricing" />
         </div>
-        )}
 
       </div>
     </section>

@@ -6,24 +6,27 @@ import { FiArrowRight, FiChevronDown, FiPlusCircle, FiZap } from 'react-icons/fi
 import { useDeployModal } from '../contexts/DeployModalContext'
 import { track } from '../lib/analytics'
 import { PRICING } from '../lib/billing/pricing'
-import { TOP_UP_VALID_MONTHS, GST_PERCENT, inr } from '../lib/billing/plan'
+import { EXTRA_SEAT_USD, TOP_UP_VALID_MONTHS, GST_PERCENT, inr, usd } from '../lib/billing/plan'
+import { detectMarket } from '../lib/market'
+import { useMarket } from '../lib/useMarket'
 import Calculator from './Calculator'
 import Plans from './Plans'
 import Aura from '../onboarding/Aura'
 import { Channels, Features, Sprites } from '../onboarding/sections'
 import '../onboarding/trial.css'
 import WhatsAppHeaderButton from '../components/shared/WhatsAppHeaderButton'
-import { HOW, PRICING_FAQ } from './content'
+import { HOW, pricingFaq } from './content'
 import s from './pricing.module.css'
 
 const SEAT_PRICE = PRICING.seat_price.INR / 100
 
 export default function PricingPage() {
   const { openModal } = useDeployModal()
+  const { market, india, ready } = useMarket()
   const [showCalc, setShowCalc] = useState(false)
 
   useEffect(() => {
-    track('pricing_view', { market: 'inr', location: 'pricing_page' })
+    track('pricing_view', { market: detectMarket(), location: 'pricing_page' })
     // A shared top-up link (?leads= / ?minutes=) opens the calculator straight away.
     const q = new URLSearchParams(window.location.search)
     if (q.has('leads') || q.has('minutes') || window.location.hash === '#topups') setShowCalc(true)
@@ -46,7 +49,7 @@ export default function PricingPage() {
             <a href="#topups" onClick={() => setShowCalc(true)}>Top-ups</a>
             <a href="#faq">Questions</a>
             <WhatsAppHeaderButton location="pricing_page" />
-            <Link href="/onboarding" className="login" onClick={() => track('plan_select', { plan: 'core', market: 'inr', location: 'pricing_page_header' })}>Start onboarding</Link>
+            <Link href="/onboarding" className="login" onClick={() => track('plan_select', { plan: 'core', market, location: 'pricing_page_header' })}>Start onboarding</Link>
           </nav>
         </div>
       </header>
@@ -64,29 +67,30 @@ export default function PricingPage() {
         </div>
 
         {/* ── What both plans include: same blocks as /onboarding ── */}
-        <Channels />
+        <Channels india={india} />
         <Features />
 
         <div className={`${s.wrap} ${s.wrapNext}`}>
         {/* ── Top-ups: one small row, the calculator opens on demand (Z, 23 Dec 2026) ── */}
         <section id="topups" className={s.section} aria-label="Top-ups">
-          <button type="button" className={s.topupBar} aria-expanded={showCalc} onClick={() => setShowCalc((v) => !v)}>
+          {/* The packs have rupee prices only, so elsewhere this opens a chat with the team. */}
+          <button type="button" className={s.topupBar} aria-expanded={india ? showCalc : undefined} onClick={() => (india ? setShowCalc((v) => !v) : openModal('pricing_page_topups'))}>
             <span className={s.topupIco}><FiPlusCircle aria-hidden /></span>
             <span className={s.topupText}>
               <strong>Need extra leads or voice minutes?</strong>
               <small>Add a top-up any month. Unused credits stay for {TOP_UP_VALID_MONTHS} months.</small>
             </span>
-            <span className={s.topupOpen}>{showCalc ? 'Close' : 'Open calculator'} <FiChevronDown aria-hidden data-open={showCalc} /></span>
+            <span className={s.topupOpen}>{india ? <>{showCalc ? 'Close' : 'Open calculator'} <FiChevronDown aria-hidden data-open={showCalc} /></> : <>Talk to the team <FiArrowRight aria-hidden /></>}</span>
           </button>
-          {showCalc ? <Calculator /> : null}
+          {showCalc && india ? <Calculator /> : null}
           <div className={s.seatRow}>
             <div className={s.seatName}>
               <strong>Extra seat</strong>
               <span>For more of your team</span>
             </div>
-            <div className={s.seatPrice}>
+            <div className={s.seatPrice} style={ready ? undefined : { visibility: 'hidden' }}>
               <span>Per seat</span>
-              <strong>{inr(SEAT_PRICE)}<small> / month</small></strong>
+              <strong>{india ? inr(SEAT_PRICE) : usd(EXTRA_SEAT_USD)}<small> / month</small></strong>
             </div>
           </div>
         </section>
@@ -108,7 +112,7 @@ export default function PricingPage() {
             <h3 className={s.scaleH}>More than 3,000 leads a month?</h3>
             <p className={s.scaleText}>Scale is priced for your volume. For multi-location teams: volume rates, unlimited seats, priority onboarding and custom integrations.</p>
           </div>
-          <button type="button" className={s.ctaGhost} onClick={() => { track('plan_select', { plan: 'scale', market: 'inr', location: 'pricing_page' }); openModal('pricing_page_scale') }}>
+          <button type="button" className={s.ctaGhost} onClick={() => { track('plan_select', { plan: 'scale', market, location: 'pricing_page' }); openModal('pricing_page_scale') }}>
             Talk to the team <FiArrowRight size={15} />
           </button>
         </section>
@@ -117,7 +121,7 @@ export default function PricingPage() {
         <section id="faq" className={s.section} aria-labelledby="faq-h">
           <h2 id="faq-h" className={s.h2}>Pricing questions</h2>
           <div className={s.faq}>
-            {PRICING_FAQ.map((f) => (
+            {pricingFaq(market).map((f) => (
               <details key={f.q}>
                 <summary>{f.q}</summary>
                 <p>{f.a}</p>
@@ -126,7 +130,7 @@ export default function PricingPage() {
           </div>
         </section>
 
-        <p className={s.gstNote}>All prices in INR, exclusive of {GST_PERCENT}% GST.</p>
+        <p className={s.gstNote}>{india ? `All prices in INR, exclusive of ${GST_PERCENT}% GST.` : 'All prices in US dollars.'}</p>
         </div>
       </main>
 

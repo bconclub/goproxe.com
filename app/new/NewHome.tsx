@@ -6,9 +6,9 @@ import WhatsAppGate from '../components/shared/WhatsAppGate'
 import { useDeployModal } from '../contexts/DeployModalContext'
 import { track } from '../lib/analytics'
 import { captureAttribution } from '../lib/attribution'
-import { CORE_PLAN, detectMarket, type Market } from '../lib/market'
+import { detectMarket, type Market } from '../lib/market'
 import { TERMS, type BillingTerm } from '../lib/billing/pricing'
-import { CORE_ALLOWANCE, GST_PERCENT, HIGHER_PLAN, inr, num } from '../lib/billing/plan'
+import { CORE_ALLOWANCE, GST_PERCENT, HIGHER_PLAN, inr, num, usd } from '../lib/billing/plan'
 import { startMotion } from './motion'
 
 /**
@@ -60,7 +60,7 @@ const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : use
 export default function NewHome() {
   const root = useRef<HTMLElement>(null)
   const price = useRef<HTMLElement>(null)
-  const { openModal, startDeploy, isStartingCheckout } = useDeployModal()
+  const { openModal } = useDeployModal()
   const [term, setTerm] = useState<BillingTerm>('monthly')
   const [market, setMarket] = useState<Market>('inr')
   const [step, setStep] = useState(0)
@@ -137,15 +137,8 @@ export default function NewHome() {
     openModal('new_home_3000')
   }
   const start = (location: string) =>
-    india ? (
-      <a className="btn" href={`/onboarding?term=${term}`}
-        onClick={() => track('plan_select', { plan: 'core', term, market, location })}>Start onboarding</a>
-    ) : (
-      <button type="button" className="btn" disabled={isStartingCheckout}
-        onClick={() => { track('plan_select', { plan: 'core', market, location }); void startDeploy('pricing_core') }}>
-        {isStartingCheckout ? 'Opening checkout' : 'Get started'}
-      </button>
-    )
+    <a className="btn" href={`/onboarding?term=${term}`}
+      onClick={() => track('plan_select', { plan: 'core', term, market, location })}>Start onboarding</a>
   const waLink = (label: string, location: string) => (
     <a href="https://wa.me/918123808817" onClick={(e) => { e.preventDefault(); setWa(location) }}>{label}</a>
   )
@@ -223,17 +216,17 @@ export default function NewHome() {
               <div className="row">Up to {num(HIGHER_PLAN.leads)} leads<b>{inr(HIGHER_PLAN.monthly_by_term[term])} a month</b></div>
               <div className="row gst">+ {GST_PERCENT}% GST</div>
             </> : <>
-              <div className="big"><b>${CORE_PLAN.usd.value}</b>a month, up to {num(CORE_ALLOWANCE.leads)} leads</div>
+              <div className="big"><b>{usd(TERMS[term].core_monthly_usd / 100)}</b>a month, up to {num(CORE_ALLOWANCE.leads)} leads</div>
               <div className="row">More leads<b>Talk to us</b></div>
             </>}
           </div>
         </div>
         <div className="copy">
           <h2>That’s<br />the whole<br />bill.</h2>
-          {india && <div className="terms" role="group" aria-label="Pay for">
+          <div className="terms" role="group" aria-label="Pay for">
             {TABS.map((t) => <button key={t.term} type="button" aria-pressed={t.term === term} onClick={() => setTerm(t.term)}>{t.name}</button>)}
-          </div>}
-          {india && <p>Pay less a month on 3 or 12 months.</p>}
+          </div>
+          <p>Pay less a month on 3 or 12 months.</p>
           {start('new_home_pricing')}
           <button type="button" className="plain" onClick={talk}>More than {num(CORE_ALLOWANCE.leads)} leads? Talk to the team</button>
         </div>

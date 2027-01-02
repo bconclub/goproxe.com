@@ -121,10 +121,14 @@ export function quote(input: QuoteInput): Quote {
  */
 export type BillingTerm = 'monthly' | 'quarterly' | 'yearly'
 
-export const TERMS: Record<BillingTerm, { months: number; core_monthly_inr: number; label: string }> = {
-  monthly: { months: 1, core_monthly_inr: 999_900, label: 'monthly' },
-  quarterly: { months: 3, core_monthly_inr: 899_900, label: 'every 3 months' },
-  yearly: { months: 12, core_monthly_inr: 799_900, label: 'yearly' },
+/**
+ * Dollars follow the same 10% and 20% off (Z, 2 Jan 2027: same plans everywhere,
+ * only the price differs by country): $149, $134, $119 a month.
+ */
+export const TERMS: Record<BillingTerm, { months: number; core_monthly_inr: number; core_monthly_usd: number; label: string }> = {
+  monthly: { months: 1, core_monthly_inr: 999_900, core_monthly_usd: 14_900, label: 'monthly' },
+  quarterly: { months: 3, core_monthly_inr: 899_900, core_monthly_usd: 13_400, label: 'every 3 months' },
+  yearly: { months: 12, core_monthly_inr: 799_900, core_monthly_usd: 11_900, label: 'yearly' },
 }
 
 export function parseTerm(raw: unknown): BillingTerm {
@@ -145,14 +149,15 @@ export function parseLineMonthly(raw: unknown): number | null {
 }
 
 /**
- * One INR charge for a whole term. Monthly with no phone number is exactly
+ * One charge for a whole term, rupees unless `currency` says dollars. Monthly with no phone number is exactly
  * `quote()`. Phone number rent is per month at list price, no term discount.
  */
-export function termQuote(input: { seats: number; term: BillingTerm; tax_mode: TaxMode; line_monthly?: number }): Quote & { term: BillingTerm; months: number; line_total: number } {
-  const q = quote({ seats: input.seats, currency: 'INR', tax_mode: input.tax_mode })
+export function termQuote(input: { seats: number; term: BillingTerm; tax_mode: TaxMode; line_monthly?: number; currency?: Currency }): Quote & { term: BillingTerm; months: number; line_total: number } {
+  const currency = input.currency ?? 'INR'
+  const q = quote({ seats: input.seats, currency, tax_mode: input.tax_mode })
   const t = TERMS[input.term]
   const line_total = (input.line_monthly ?? 0) * t.months
-  const base = t.core_monthly_inr * t.months
+  const base = (currency === 'USD' ? t.core_monthly_usd : t.core_monthly_inr) * t.months
   const seat_total = q.seat_total * t.months
   const subtotal = base + seat_total + line_total
   const tax = applyBp(subtotal, q.tax_rate_bp)
